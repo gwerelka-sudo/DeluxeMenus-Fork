@@ -1,46 +1,109 @@
-[logo]: https://github.com/HelpChat/DeluxeMenus/assets/52609756/f24ac57d-98db-4d57-a723-791a2654e73f
-
-[issues]: https://github.com/HelpChat/DeluxeMenus/issues
-[licenseImg]: https://img.shields.io/github/license/helpchat/deluxemenus?&logo=github
-[license]: https://github.com/HelpChat/DeluxeMenus/blob/master/LICENSE
-
-[bstatsImg]: https://img.shields.io/bstats/servers/445
-[bstats]: https://bstats.org/plugin/bukkit/DeluxeMenus/445
-
-[discordImg]: https://img.shields.io/discord/164280494874165248?color=5562e9&logo=discord&logoColor=white
-[discord]: https://helpch.at/discord
-[spigot]: https://www.spigotmc.org/resources/11734/
-
-[ci]: http://ci.extendedclip.com/job/DeluxeMenus/
-[ciImg]: http://ci.extendedclip.com/buildStatus/icon?job=DeluxeMenus
-
-[contributing]: https://github.com/HelpChat/DeluxeMenus/blob/main/CONTRIBUTING.md
-
-[![logo]][spigot]
-
-[![ciImg]][ci] [![bstatsImg]][bstats] [![discordImg]][discord] [![licenseImg]][license] [![GitBook](https://img.shields.io/static/v1?message=Documented%20on%20GitBook&logo=gitbook&logoColor=ffffff&label=%20&labelColor=5c5c5c&color=3F89A1)](https://wiki.helpch.at/helpchat-plugins/deluxemenus)
-
-
-# Information
-[DeluxeMenus][spigot] is the all in one inventory GUI menu plugin!
-You can create GUI menus that open with custom commands that will show stats or perform actions specific to the player who opened it. Your menus are fully configurable. You can create menus that show specific items to different players, or perform different actions depending on what javascript requirement they have for the specific slot in a certain GUI.
-
-DeluxeMenus depends on [PlaceholderAPI](https://www.spigotmc.org/resources/placeholderapi.6245/).
-
-## Contribute
-If you would like to contribute towards DeluxeMenus should you take a look at our [Contributing file][contributing] for the ins and outs on how you can do that and what you need to keep in mind.
-
-## Support
-- [Issue Tracker][issues]
-- [Discord Support][discord]
-
-## Quick Links
-- [Wiki](https://wiki.helpch.at/clips-plugins/deluxemenus/)
-- [CI Server][ci]
-- [Spigot Page][spigot]
-- [Plugin Statistics][bstats]
-
 # DeluxeMenus+
 
-[Документация на русском](README-RU.md)
+A local fork of DeluxeMenus. This page covers the additions and fixes in
+DeluxeMenus+.
 
+## Color aliases
+
+The plugin creates `colors.yml` next to `config.yml`. Each entry maps a color
+code or MiniMessage fragment to an alias.
+
+```yaml
+colors:
+  '&c': '[r]'
+  '<#55aaff>': '[MyColor]'
+  '<font:minecraft:default>': '[font]'
+  '<#ff00ff><bold>': '[pinkbold]'
+  '<gradient:#ff0000:#0000ff>': '[gr]'
+```
+
+Use `[MyColor]Hello` or `<MyColor>Hello` in text. Aliases are expanded once.
+Run `/dm reload` after editing the file.
+
+## MiniMessage
+
+`menu_title`, `display_name`, and `lore` support MiniMessage tags, including
+gradients, fonts, and decorations. Legacy color codes still work.
+
+```yaml
+menu_title: '<gradient:#55aaff:#55ffaa>Shop</gradient>'
+items:
+  example:
+    material: DIAMOND
+    slot: 13
+    display_name: '[pinkbold]Diamond</bold></#ff00ff> Plain'
+    lore:
+      - '[font]Custom font</font> Default font'
+```
+
+## Item components
+
+The `components` section passes values to Paper's item component parser.
+Use component names supported by your Minecraft version. The `minecraft:`
+prefix is optional.
+
+```yaml
+material: ELYTRA
+slot: 13
+components:
+  glider: []
+  custom_model_data:
+    floats: [123.0]
+    flags: [true]
+    strings: ['example']
+    colors: [16711935]
+  enchantment_glint_override: true
+  custom_data: '{example:1}'
+```
+
+Values can be YAML objects or SNBT strings. Use `'!component_name': []` to
+remove a component. Invalid values are skipped with a warning in the console.
+Available components and their formats depend on the Paper and Minecraft versions.
+
+## Menu animations
+
+```yaml
+animation:
+  enabled: true
+  ticks: 3
+  tick-sound: 'minecraft:block.glass.place'
+  end-sound: 'minecraft:ui.button.click'
+items:
+  scan:
+    material: BLACK_STAINED_GLASS_PANE
+    slots: [0, 9, 18]
+    tick: 1
+    stay_while_animation: true
+    stay_end_animation: false
+  result:
+    material: RED_TERRACOTTA
+    slot: 9
+```
+
+- `ticks` sets the interval between frames in server ticks, with a minimum of 1.
+- `tick` sets the item's frame number. Items without it appear when the animation ends.
+- `stay_while_animation` keeps the item visible until the animation ends.
+- `stay_end_animation` keeps the item visible after the animation.
+- `tick-sound` and `end-sound` play on frame appearance and completion. Use an
+  empty string to disable either sound.
+
+A temporary item can share a slot with a final item. The final item is restored
+when the animation ends. The older `animation: true` and `animation_ticks`
+format remains supported.
+
+See `examples/animated_shop.yml`, `examples/animated_pulse.yml`,
+`examples/animated_scanner.yml`, and `examples/animation_example.yml`.
+
+## Creator
+
+`/dm creator chest 4` opens a four-row chest editor. Other GUI types include
+`hopper`, `dispenser`, `dropper`, `barrel`, and `shulker_box`.
+The permission is `deluxemenus.creator`, granted to operators by default.
+
+Place items in the GUI and close it. Click `[COPY]` in chat to copy the
+`items:` block. Items are returned to the player, with any overflow dropped
+nearby. The `item_data` field stores the item in Base64, including its name,
+enchantments, and components.
+
+Creator messages use the English `DeluxeMenus+ »` prefix. Tab completion
+suggests GUI types and chest row counts.
