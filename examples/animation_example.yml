@@ -1,0 +1,33 @@
+menu_title: '<green>Animated menu'
+size: 27
+animation:
+  enabled: true
+  ticks: 2
+  tick-sound: ''
+  end-sound: ''
+items:
+  decoration_1:
+    material: LIME_STAINED_GLASS_PANE
+    slot: 1
+    display_name: ' '
+    tick: 1
+    stay_while_animation: false
+    stay_end_animation: false
+  decoration_2:
+    material: LIME_STAINED_GLASS_PANE
+    slots: '2,3'
+    display_name: ' '
+    tick: 2
+    stay_while_animation: true
+    stay_end_animation: true
+  decoration_3:
+    material: LIME_STAINED_GLASS_PANE
+    slots: [4, 5, 6]
+    display_name: ' '
+    tick: 3
+    stay_while_animation: true
+    stay_end_animation: false
+  button:
+    material: DIAMOND
+    slot: 13
+    display_name: '<aqua>Shop'

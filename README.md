@@ -40,3 +40,7 @@ If you would like to contribute towards DeluxeMenus should you take a look at ou
 - [Spigot Page][spigot]
 - [Plugin Statistics][bstats]
 
+# DeluxeMenus+
+
+[Документация на русском](README-RU.md)
+

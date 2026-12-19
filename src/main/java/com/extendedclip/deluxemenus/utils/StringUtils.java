@@ -7,6 +7,7 @@ import java.util.regex.Pattern;
 import me.clip.placeholderapi.PlaceholderAPI;
 import net.kyori.adventure.text.Component;
 import net.kyori.adventure.text.format.TextDecoration;
+import net.kyori.adventure.text.minimessage.MiniMessage;
 import net.kyori.adventure.text.serializer.legacy.LegacyComponentSerializer;
 import org.bukkit.Color;
 import org.bukkit.entity.Player;
@@ -17,6 +18,12 @@ public class StringUtils {
 
     private static final char SECTION_CHAR = '§';
     private static final String COLOR_CODES = "0123456789AaBbCcDdEeFfKkLlMmNnOoRrXx";
+    private static final Pattern LEGACY_TAG = Pattern.compile("(?i)[&§](#[0-9a-f]{6}|[0-9a-fk-or])");
+    private static final String[] LEGACY_COLORS = {
+            "black", "dark_blue", "dark_green", "dark_aqua", "dark_red", "dark_purple",
+            "gold", "gray", "dark_gray", "blue", "green", "aqua", "red", "light_purple",
+            "yellow", "white"
+    };
 
     private final static Pattern HEX_PATTERN = Pattern
             .compile("&(#[a-f0-9]{6})", Pattern.CASE_INSENSITIVE);
@@ -66,7 +73,29 @@ public class StringUtils {
      */
     @NotNull
     public static Component color(@NotNull final String input) {
-        return SERIALIZER.deserialize(legacyColor(input));
+        String expanded = ColorAliases.expand(input);
+        if (expanded.indexOf('<') < 0) {
+            return SERIALIZER.deserialize(legacyColor(expanded));
+        }
+        // Translate legacy codes before parsing so both formats can occur in one string.
+        Matcher matcher = LEGACY_TAG.matcher(expanded);
+        StringBuilder text = new StringBuilder();
+        while (matcher.find()) {
+            String code = matcher.group(1).toLowerCase(java.util.Locale.ROOT);
+            int index = code.length() == 1 ? "0123456789abcdef".indexOf(code.charAt(0)) : -1;
+            String tag = code.startsWith("#") ? code : index >= 0 ? LEGACY_COLORS[index] : switch (code) {
+                case "k" -> "obfuscated";
+                case "l" -> "bold";
+                case "m" -> "strikethrough";
+                case "n" -> "underlined";
+                case "o" -> "italic";
+                case "r" -> "reset";
+                default -> "reset";
+            };
+            matcher.appendReplacement(text, Matcher.quoteReplacement("<" + tag + ">"));
+        }
+        matcher.appendTail(text);
+        return MiniMessage.miniMessage().deserialize(text.toString());
     }
 
     /**

@@ -1,0 +1,84 @@
+menu_title: '<gradient:#38ef7d:#11998e><bold>Animated Shop</bold></gradient>'
+open_command: animatedshop
+size: 45
+animation:
+  enabled: true
+  ticks: 3
+  tick-sound: 'minecraft:block.glass.place'
+  end-sound: 'minecraft:ui.button.click'
+
+items:
+  # The border builds from the bottom to the top.
+  border_bottom:
+    material: LIME_STAINED_GLASS_PANE
+    slots: '36-44'
+    display_name: ' '
+    tick: 1
+    stay_while_animation: true
+    stay_end_animation: true
+
+  border_lower_sides:
+    material: LIME_STAINED_GLASS_PANE
+    slots: [27, 35]
+    display_name: ' '
+    tick: 3
+    stay_while_animation: true
+    stay_end_animation: true
+
+  border_middle_sides:
+    material: LIME_STAINED_GLASS_PANE
+    slots: [18, 26]
+    display_name: ' '
+    tick: 5
+    stay_while_animation: true
+    stay_end_animation: true
+
+  border_upper_sides:
+    material: LIME_STAINED_GLASS_PANE
+    slots: [9, 17]
+    display_name: ' '
+    tick: 7
+    stay_while_animation: true
+    stay_end_animation: true
+
+  border_top:
+    material: LIME_STAINED_GLASS_PANE
+    slots: '0-8'
+    display_name: ' '
+    tick: 9
+    stay_while_animation: true
+    stay_end_animation: true
+
+  # This flash disappears on the following tick.
+  flash:
+    material: WHITE_STAINED_GLASS_PANE
+    slots: '11-15'
+    display_name: ' '
+    tick: 6
+    stay_while_animation: false
+    stay_end_animation: false
+
+  welcome:
+    material: EMERALD
+    slot: 20
+    display_name: '<green><bold>Welcome</bold></green>'
+    lore:
+      - '<gray>Welcome to the animated shop.</gray>'
+    click_commands:
+      - '[message] &aWelcome to the shop!'
+
+  featured:
+    material: DIAMOND
+    slot: 22
+    display_name: '<aqua><bold>Featured Item</bold></aqua>'
+    lore:
+      - '<gray>Click to see a demo message.</gray>'
+    click_commands:
+      - '[message] &bThis is a featured item.'
+
+  close:
+    material: BARRIER
+    slot: 24
+    display_name: '<red>Close Menu</red>'
+    click_commands:
+      - '[close]'

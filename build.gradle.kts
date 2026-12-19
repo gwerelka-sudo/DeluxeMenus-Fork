@@ -7,7 +7,7 @@ plugins {
 // Change to true when releasing
 val release = false
 val majorVersion = "1.14.2"
-val minorVersion = if (release) "Release" else "DEV-" + System.getenv("BUILD_NUMBER")
+val minorVersion = if (release) "Release" else "DEV-" + (System.getenv("BUILD_NUMBER") ?: "local")
 
 group = "com.extendedclip"
 version = "$majorVersion-$minorVersion"
@@ -66,7 +66,7 @@ tasks {
         relocate("org.objectweb.asm", "com.extendedclip.deluxemenus.libs.asm")
         relocate("org.openjdk.nashorn", "com.extendedclip.deluxemenus.libs.nashorn")
         relocate("org.bstats", "com.extendedclip.deluxemenus.libs.bstats")
-        archiveFileName.set("DeluxeMenus-${rootProject.version}.jar")
+        archiveFileName.set("DeluxeMenus+-${rootProject.version}.jar")
     }
 
     processResources {

@@ -32,6 +32,7 @@ import com.extendedclip.deluxemenus.requirement.StringLengthRequirement;
 import com.extendedclip.deluxemenus.requirement.wrappers.ItemWrapper;
 import com.extendedclip.deluxemenus.utils.DebugLevel;
 import com.extendedclip.deluxemenus.utils.ItemUtils;
+import com.extendedclip.deluxemenus.utils.RawComponents;
 import com.extendedclip.deluxemenus.utils.LocationUtils;
 import com.extendedclip.deluxemenus.utils.RegistryUtils;
 import com.extendedclip.deluxemenus.utils.VersionHelper;
@@ -559,10 +560,21 @@ public class DeluxeMenusConfig {
 
         final boolean refresh = c.getBoolean(pre + "refresh", false);
         builder.refresh(refresh);
+        if (c.isConfigurationSection(pre + "animation")) {
+            builder.animation(c.getBoolean(pre + "animation.enabled", false));
+            builder.animationTicks(c.getInt(pre + "animation.ticks", 1));
+            builder.animationSounds(c.getString(pre + "animation.tick-sound", ""),
+                    c.getString(pre + "animation.end-sound", ""));
+        } else {
+            builder.animation(c.getBoolean(pre + "animation", false));
+            builder.animationTicks(c.getInt(pre + "animation_ticks", 1));
+        }
 
-        Map<Integer, TreeMap<Integer, MenuItem>> items = loadMenuItems(c, key, mainConfig);
+        List<MenuItem> animationItems = new ArrayList<>();
+        Map<Integer, TreeMap<Integer, MenuItem>> items = loadMenuItems(c, key, mainConfig,
+                builder.build().animation(), animationItems);
 
-        if (items == null || items.isEmpty()) {
+        if (items == null || (items.isEmpty() && animationItems.isEmpty())) {
             plugin.debug(DebugLevel.HIGHEST, Level.SEVERE, "Failed to load menu items for menu: " + key, "Skipping menu: " + key);
             return;
         }
@@ -572,10 +584,11 @@ public class DeluxeMenusConfig {
         builder.enableBypassPerm(c.getBoolean(pre + "enable_open_requirements_bypass_permissions", false));
 
         // Don't need to register the menu since it's done in the constructor
-        new Menu(plugin, builder.build(), items, path);
+        new Menu(plugin, builder.build(), items, animationItems, path);
     }
 
-    private Map<Integer, TreeMap<Integer, MenuItem>> loadMenuItems(FileConfiguration c, String name, boolean mainConfig) {
+    private Map<Integer, TreeMap<Integer, MenuItem>> loadMenuItems(FileConfiguration c, String name, boolean mainConfig,
+            boolean animationEnabled, List<MenuItem> animationItems) {
         String itemsPath = "gui_menus." + name + ".items";
 
         if (!mainConfig) {
@@ -614,6 +627,10 @@ public class DeluxeMenusConfig {
 
             MenuItemOptions.MenuItemOptionsBuilder builder = MenuItemOptions.builder()
                     .material(material)
+                    .itemData(c.getString(currentPath + "item_data", null))
+                    .animation(Math.max(0, c.getInt(currentPath + "tick", 0)),
+                            c.getBoolean(currentPath + "stay_while_animation", false),
+                            c.getBoolean(currentPath + "stay_end_animation", false))
                     .baseColor(Optional.ofNullable(c.getString(currentPath + "base_color"))
                             .map(String::toUpperCase)
                             .map(DyeColor::valueOf)
@@ -622,6 +639,7 @@ public class DeluxeMenusConfig {
                     .amount(c.getInt(currentPath + "amount", -1))
                     .dynamicAmount(c.getString(currentPath + "dynamic_amount", null))
                     .customModelData(c.getString(currentPath + "model_data", null))
+                    .components(RawComponents.read(c.getConfigurationSection(currentPath + "components")))
                     .lightLevel(c.getString(currentPath + "light_level", null))
                     .displayName(c.getString(currentPath + "display_name"))
                     .lore(c.getStringList(currentPath + "lore"))
@@ -820,8 +838,9 @@ public class DeluxeMenusConfig {
 
             List<Integer> slots = new ArrayList<>();
 
-            if (c.contains(currentPath + "slots") && c.isList(currentPath + "slots")) {
-                List<String> confSlots = c.getStringList(currentPath + "slots");
+            if (c.contains(currentPath + "slots")) {
+                List<String> confSlots = getStringListFromConfig(c, currentPath + "slots").stream()
+                        .flatMap(s -> Arrays.stream(s.split(","))).map(String::trim).toList();
                 for (String slot : confSlots) {
                     String[] values = slot.split("-", 2);
                     if (values.length == 2) {
@@ -839,6 +858,11 @@ public class DeluxeMenusConfig {
             final MenuItem menuItem = new MenuItem(plugin, builder.build());
 
             for (int slot : slots) {
+                MenuItem slotItem = new MenuItem(plugin, menuItem.options().asBuilder().slot(slot).build());
+                if (animationEnabled && slotItem.options().tick() > 0) {
+                    animationItems.add(slotItem);
+                    continue;
+                }
                 TreeMap<Integer, MenuItem> slotPriorityMap;
                 if ((!menuItems.containsKey(slot)) || menuItems.get(slot) == null) {
                     slotPriorityMap = new TreeMap<>();
@@ -846,7 +870,7 @@ public class DeluxeMenusConfig {
                 } else {
                     slotPriorityMap = menuItems.get(slot);
                 }
-                slotPriorityMap.put(menuItem.options().priority(), new MenuItem(plugin, menuItem.options().asBuilder().slot(slot).build()));
+                slotPriorityMap.put(menuItem.options().priority(), slotItem);
             }
         }
         return menuItems;

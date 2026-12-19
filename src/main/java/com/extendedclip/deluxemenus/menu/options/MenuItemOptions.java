@@ -22,10 +22,15 @@ import java.util.Set;
 public class MenuItemOptions {
 
     private final String material;
+    private final String itemData;
+    private final int tick;
+    private final boolean stayWhileAnimation;
+    private final boolean stayEndAnimation;
     private final String damage;
     private final int amount;
     private final String customModelData;
     private final CustomModelDataComponent customModelDataComponent;
+    private final Map<String, String> components;
     private final String dynamicAmount;
     private final String lightLevel;
     private final String displayName;
@@ -85,10 +90,15 @@ public class MenuItemOptions {
 
     private MenuItemOptions(final @NotNull MenuItemOptionsBuilder builder) {
         this.material = builder.material;
+        this.itemData = builder.itemData;
+        this.tick = builder.tick;
+        this.stayWhileAnimation = builder.stayWhileAnimation;
+        this.stayEndAnimation = builder.stayEndAnimation;
         this.damage = builder.damage;
         this.amount = builder.amount;
         this.customModelData = builder.customModelData;
         this.customModelDataComponent = builder.customModelDataComponent;
+        this.components = Collections.unmodifiableMap(new java.util.LinkedHashMap<>(builder.components));
         this.dynamicAmount = builder.dynamicAmount;
         this.lightLevel = builder.lightLevel;
         this.displayName = builder.displayName;
@@ -146,6 +156,14 @@ public class MenuItemOptions {
         return material;
     }
 
+    public @NotNull Optional<String> itemData() {
+        return Optional.ofNullable(itemData);
+    }
+
+    public int tick() { return tick; }
+    public boolean stayWhileAnimation() { return stayWhileAnimation; }
+    public boolean stayEndAnimation() { return stayEndAnimation; }
+
     public @NotNull Optional<String> damage() {
         return Optional.ofNullable(damage);
     }
@@ -160,6 +178,10 @@ public class MenuItemOptions {
 
     public @NotNull Optional<CustomModelDataComponent> customModelDataComponent() {
         return Optional.ofNullable(customModelDataComponent);
+    }
+
+    public @NotNull Map<String, String> components() {
+        return components;
     }
 
     public @NotNull Optional<String> dynamicAmount() {
@@ -357,10 +379,13 @@ public class MenuItemOptions {
     public @NotNull MenuItemOptionsBuilder asBuilder() {
         return MenuItemOptions.builder()
                 .material(this.material)
+                .itemData(this.itemData)
+                .animation(tick, stayWhileAnimation, stayEndAnimation)
                 .damage(this.damage)
                 .amount(this.amount)
                 .customModelData(this.customModelData)
                 .customModelDataComponent(this.customModelDataComponent)
+                .components(this.components)
                 .dynamicAmount(this.dynamicAmount)
                 .lightLevel(this.lightLevel)
                 .displayName(this.displayName)
@@ -411,10 +436,15 @@ public class MenuItemOptions {
     public static class MenuItemOptionsBuilder {
 
         private String material;
+        private String itemData;
+        private int tick;
+        private boolean stayWhileAnimation;
+        private boolean stayEndAnimation;
         private String damage;
         private int amount;
         private String customModelData;
         private CustomModelDataComponent customModelDataComponent;
+        private Map<String, String> components = Collections.emptyMap();
         private String dynamicAmount;
         private String lightLevel;
         private String displayName;
@@ -480,6 +510,18 @@ public class MenuItemOptions {
             return this;
         }
 
+        public MenuItemOptionsBuilder itemData(final @Nullable String itemData) {
+            this.itemData = itemData;
+            return this;
+        }
+
+        public MenuItemOptionsBuilder animation(int tick, boolean stayWhile, boolean stayEnd) {
+            this.tick = tick;
+            this.stayWhileAnimation = stayWhile;
+            this.stayEndAnimation = stayEnd;
+            return this;
+        }
+
         public MenuItemOptionsBuilder damage(final @Nullable String configDamage) {
             this.damage = configDamage;
             return this;
@@ -497,6 +539,11 @@ public class MenuItemOptions {
 
         public MenuItemOptionsBuilder customModelDataComponent(final @Nullable CustomModelDataComponent customModelDataComponent) {
             this.customModelDataComponent = customModelDataComponent;
+            return this;
+        }
+
+        public MenuItemOptionsBuilder components(final @NotNull Map<String, String> components) {
+            this.components = components;
             return this;
         }
 

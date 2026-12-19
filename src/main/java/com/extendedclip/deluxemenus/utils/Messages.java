@@ -20,7 +20,7 @@ public enum Messages {
 
     PLUGIN_TITLE(empty()
             .append(text("Deluxe", NamedTextColor.GOLD, TextDecoration.BOLD))
-            .append(text("Menus", NamedTextColor.YELLOW))),
+            .append(text("Menus+", NamedTextColor.YELLOW))),
 
     PLUGIN_VERSION(PLUGIN_TITLE.message
             .append(space())
@@ -59,6 +59,10 @@ public enum Messages {
             .append(text(">", NamedTextColor.AQUA))
             .append(space().append(space()))
             .append(text("/dm open <menu-name> [player]", NamedTextColor.WHITE))
+            .append(newline())
+            .append(text(">", NamedTextColor.AQUA))
+            .append(space().append(space()))
+            .append(text("/dm creator <gui> [rows]", NamedTextColor.WHITE))
             .append(newline())
             .append(text(">", NamedTextColor.AQUA))
             .append(space().append(space()))
@@ -280,7 +284,11 @@ public enum Messages {
     private final Component message;
 
     Messages(final @NotNull Component message) {
-        this.message = message;
+        this.message = switch (name()) {
+            case "PLUGIN_TITLE", "PLUGIN_VERSION", "HELP", "HELP_OP", "RELOAD_SUCCESS",
+                    "UPDATE_AVAILABLE", "WRONG_USAGE_BASE" -> message;
+            default -> com.extendedclip.deluxemenus.creator.CreatorMessages.prefix().append(message);
+        };
     }
 
     public static @Nullable Messages getMessage(@NotNull final String name) {

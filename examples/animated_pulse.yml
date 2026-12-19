@@ -1,0 +1,37 @@
+menu_title: '<gradient:#a855f7:#ec4899><bold>Pulse Menu</bold></gradient>'
+open_command: pulsemenu
+size: 27
+animation:
+  enabled: true
+  ticks: 4
+  tick-sound: 'minecraft:block.amethyst_block.chime'
+  end-sound: 'minecraft:ui.button.click'
+items:
+  center_pulse:
+    material: MAGENTA_STAINED_GLASS_PANE
+    slot: 13
+    tick: 1
+  pulse_2:
+    material: PINK_STAINED_GLASS_PANE
+    slots: [12, 14]
+    tick: 2
+  pulse_3:
+    material: MAGENTA_STAINED_GLASS_PANE
+    slots: [11, 15]
+    tick: 3
+  pulse_4:
+    material: PURPLE_STAINED_GLASS_PANE
+    slots: [10, 16]
+    tick: 4
+  pulse_5:
+    material: PURPLE_STAINED_GLASS_PANE
+    slots: [9, 17]
+    tick: 5
+    stay_while_animation: true
+    stay_end_animation: true
+  info:
+    material: AMETHYST_SHARD
+    slot: 4
+    display_name: '<light_purple><bold>Pulse Info</bold>'
+    click_commands:
+      - '[message] &dThe pulse animation is complete!'

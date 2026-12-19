@@ -2,6 +2,7 @@ package com.extendedclip.deluxemenus.config;
 
 import com.extendedclip.deluxemenus.DeluxeMenus;
 import com.extendedclip.deluxemenus.utils.DebugLevel;
+import com.extendedclip.deluxemenus.utils.ColorAliases;
 import org.jetbrains.annotations.NotNull;
 
 public class GeneralConfig {
@@ -20,6 +21,7 @@ public class GeneralConfig {
     }
 
     public void load() {
+        ColorAliases.load(plugin);
         plugin.getConfig().addDefault("check_updates", checkForUpdates);
         plugin.getConfig().addDefault("debug", debugLevel.name());
         plugin.getConfig().addDefault("use_admin_commands_in_menus_list", false);

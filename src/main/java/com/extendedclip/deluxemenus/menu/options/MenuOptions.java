@@ -18,6 +18,10 @@ public class MenuOptions {
     private final int updateInterval;
     private final int refreshInterval;
     private final boolean refresh;
+    private final boolean animation;
+    private final int animationTicks;
+    private final String animationTickSound;
+    private final String animationEndSound;
     private final boolean parsePlaceholdersInArguments;
     private final boolean parsePlaceholdersAfterArguments;
     private final boolean enableBypassPerm;
@@ -40,6 +44,10 @@ public class MenuOptions {
         this.updateInterval = builder.updateInterval;
         this.refreshInterval = builder.refreshInterval;
         this.refresh = builder.refresh;
+        this.animation = builder.animation;
+        this.animationTicks = builder.animationTicks;
+        this.animationTickSound = builder.animationTickSound;
+        this.animationEndSound = builder.animationEndSound;
         this.parsePlaceholdersInArguments = builder.parsePlaceholdersInArguments;
         this.parsePlaceholdersAfterArguments = builder.parsePlaceholdersAfterArguments;
         this.enableBypassPerm = builder.enableBypassPerm;
@@ -86,6 +94,17 @@ public class MenuOptions {
     public boolean refresh() {
         return this.refresh;
     }
+
+    public boolean animation() {
+        return animation;
+    }
+
+    public int animationTicks() {
+        return animationTicks;
+    }
+
+    public String animationTickSound() { return animationTickSound; }
+    public String animationEndSound() { return animationEndSound; }
 
     public boolean parsePlaceholdersInArguments() {
         return this.parsePlaceholdersInArguments;
@@ -138,6 +157,9 @@ public class MenuOptions {
                 .updateInterval(this.updateInterval)
                 .refreshInterval(this.refreshInterval)
                 .refresh(this.refresh)
+                .animation(this.animation)
+                .animationTicks(this.animationTicks)
+                .animationSounds(this.animationTickSound, this.animationEndSound)
                 .parsePlaceholdersInArguments(this.parsePlaceholdersInArguments)
                 .parsePlaceholdersAfterArguments(this.parsePlaceholdersAfterArguments)
                 .enableBypassPerm(this.enableBypassPerm)
@@ -160,6 +182,10 @@ public class MenuOptions {
         private int updateInterval = 10;
         private int refreshInterval = 10;
         private boolean refresh;
+        private boolean animation;
+        private int animationTicks = 1;
+        private String animationTickSound = "";
+        private String animationEndSound = "";
         private boolean parsePlaceholdersInArguments = false;
         private boolean parsePlaceholdersAfterArguments = false;
         private boolean enableBypassPerm = false;
@@ -211,6 +237,22 @@ public class MenuOptions {
 
         public MenuOptionsBuilder refresh(final boolean refresh) {
             this.refresh = refresh;
+            return this;
+        }
+
+        public MenuOptionsBuilder animation(final boolean animation) {
+            this.animation = animation;
+            return this;
+        }
+
+        public MenuOptionsBuilder animationTicks(int ticks) {
+            this.animationTicks = Math.max(1, ticks);
+            return this;
+        }
+
+        public MenuOptionsBuilder animationSounds(String tickSound, String endSound) {
+            this.animationTickSound = tickSound == null ? "" : tickSound.trim();
+            this.animationEndSound = endSound == null ? "" : endSound.trim();
             return this;
         }
 

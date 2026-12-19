@@ -1,0 +1,20 @@
+menu_title: '<gradient:#ff0000:#0000ff>DeluxeMenus+</gradient>'
+open_command: plus_example
+size: 9
+items:
+  glider:
+    material: ELYTRA
+    slot: 4
+    display_name: '[bd]<#55aaff>Планёр</#55aaff></bold>'
+    lore:
+      - '<gray>Привет, %player_name%!</gray>'
+      - '[gr]Градиентный текст</gradient>'
+      - '[font]Текст со шрифтом</font> обычный текст'
+    components:
+      glider: []
+      custom_model_data:
+        floats: [123.0]
+        flags: [true]
+        strings: ['example']
+        colors: [16711935]
+      enchantment_glint_override: true

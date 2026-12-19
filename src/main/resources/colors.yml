@@ -1,0 +1,9 @@
+colors:
+  '&c': '[r]'
+  '<blue>': '[b]'
+  '[light_blue]': '[B]'
+  '<gradient:#ff0000:#0000ff>': '[gr]'
+  '<italic>': '[i]'
+  '<bold>': '[bd]'
+  '<obfuscated>': '[#]'
+  '<font:minecraft:default>': '[font]'

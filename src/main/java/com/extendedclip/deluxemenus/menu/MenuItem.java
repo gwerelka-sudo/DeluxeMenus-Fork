@@ -98,6 +98,17 @@ public class MenuItem {
         String stringMaterial = this.options.material();
         String lowercaseStringMaterial = stringMaterial.toLowerCase(Locale.ROOT);
 
+        if (this.options.itemData().isPresent()) {
+            try {
+                itemStack = ItemStack.deserializeBytes(Base64.getDecoder().decode(this.options.itemData().get()));
+                amount = itemStack.getAmount();
+                stringMaterial = itemStack.getType().name();
+                lowercaseStringMaterial = stringMaterial.toLowerCase(Locale.ROOT);
+            } catch (RuntimeException exception) {
+                plugin.getLogger().warning("Invalid item_data: " + exception.getMessage());
+            }
+        }
+
         if (ItemUtils.isPlaceholderOption(lowercaseStringMaterial)) {
             stringMaterial = holder.setPlaceholdersAndArguments(stringMaterial.substring(PLACEHOLDER_PREFIX.length()));
             lowercaseStringMaterial = stringMaterial.toLowerCase(Locale.ENGLISH);
@@ -475,6 +486,7 @@ public class MenuItem {
         }
 
         itemStack.setItemMeta(itemMeta);
+        com.extendedclip.deluxemenus.utils.RawComponents.apply(itemStack, this.options.components(), holder, plugin);
 
         return itemStack;
     }

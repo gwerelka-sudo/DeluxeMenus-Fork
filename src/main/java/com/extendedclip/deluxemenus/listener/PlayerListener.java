@@ -54,6 +54,7 @@ public class PlayerListener extends Listener {
         Player player = event.getPlayer();
         menu.openMenu(player);
         event.setCancelled(true);
+
     }
 
     @EventHandler
@@ -121,7 +122,7 @@ public class PlayerListener extends Listener {
             Menu.closeMenu(plugin, player, true);
         }
 
-        if (holder.isUpdating()) {
+        if (holder.isAnimating() || holder.isUpdating()) {
             event.setCancelled(true);
             return;
         }

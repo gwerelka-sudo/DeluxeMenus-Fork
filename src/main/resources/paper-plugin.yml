@@ -1,7 +1,7 @@
-name: DeluxeMenus
+name: DeluxeMenusPlus
 version: '${version}'
 main: com.extendedclip.deluxemenus.DeluxeMenus
-description: All in one inventory menu system
+description: DeluxeMenus+ inventory menu system
 authors: [ HelpChat ]
 api-version: '1.20.6'
 
@@ -61,6 +61,9 @@ dependencies:
       join-classpath: true
 
 permissions:
+  deluxemenus.creator:
+    description: Create and export menu items
+    default: op
   deluxemenus.admin:
     description: admin commands
     default: op

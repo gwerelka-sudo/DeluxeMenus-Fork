@@ -31,6 +31,8 @@ public class MenuHolder implements InventoryHolder {
     private Set<MenuItem> activeItems;
     private BukkitTask updateTask = null;
     private BukkitTask refreshTask = null;
+    private BukkitTask animationTask;
+    private boolean animating;
     private Inventory inventory;
     private boolean updating;
     private boolean parsePlaceholdersInArguments;
@@ -57,6 +59,17 @@ public class MenuHolder implements InventoryHolder {
 
     public BukkitTask getUpdateTask() {
         return updateTask;
+    }
+
+    public boolean isAnimating() { return animating; }
+    public void setAnimating(boolean value) { animating = value; }
+    public void setAnimationTask(BukkitTask task) { animationTask = task; }
+    public void stopAnimation() {
+        if (animationTask != null) {
+            animationTask.cancel();
+            animationTask = null;
+        }
+        animating = false;
     }
 
     public Player getViewer() {
@@ -124,6 +137,7 @@ public class MenuHolder implements InventoryHolder {
     }
 
     public void refreshMenu() {
+        if (animating) return;
 
         Optional<Menu> optionalMenu = getMenu();
         if (optionalMenu.isEmpty()) {
@@ -131,10 +145,6 @@ public class MenuHolder implements InventoryHolder {
         }
 
         Menu menu = optionalMenu.get();
-
-        if (menu.getMenuItems().isEmpty()) {
-            return;
-        }
 
         setUpdating(true);
 
@@ -153,6 +163,10 @@ public class MenuHolder implements InventoryHolder {
                 boolean m = false;
                 for (MenuItem item : e.values()) {
 
+                    if (menu.options().animation() && item.options().tick() > 0
+                            && !item.options().stayEndAnimation()) {
+                        continue;
+                    }
                     if (item.options().viewRequirements().isPresent()) {
 
                         if (item.options().viewRequirements().get().evaluate(this)) {
@@ -172,6 +186,17 @@ public class MenuHolder implements InventoryHolder {
                 }
             }
 
+            if (menu.options().animation()) {
+                Set<Integer> occupied = new HashSet<>();
+                active.forEach(item -> occupied.add(item.options().slot()));
+                Map<Integer, MenuItem> persistent = new java.util.HashMap<>();
+                for (MenuItem item : menu.selectAnimationItems(this)) {
+                    if (!item.options().stayEndAnimation() || occupied.contains(item.options().slot())) continue;
+                    persistent.merge(item.options().slot(), item,
+                            (a, b) -> a.options().tick() >= b.options().tick() ? a : b);
+                }
+                active.addAll(persistent.values());
+            }
             if (active.isEmpty()) {
                 Menu.closeMenu(plugin, getViewer(), true);
             }

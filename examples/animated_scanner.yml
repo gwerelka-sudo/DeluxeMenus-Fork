@@ -1,0 +1,63 @@
+menu_title: '<gradient:#00c6ff:#0072ff><bold>Scanner</bold></gradient>'
+open_command: scannermenu
+size: 36
+animation:
+  enabled: true
+  ticks: 2
+  tick-sound: 'minecraft:block.note_block.hat'
+  end-sound: 'minecraft:entity.experience_orb.pickup'
+items:
+  corner_left:
+    material: BLUE_STAINED_GLASS_PANE
+    slot: 0
+    tick: 1
+    stay_while_animation: true
+    stay_end_animation: true
+  corner_right:
+    material: BLUE_STAINED_GLASS_PANE
+    slot: 8
+    tick: 1
+    stay_while_animation: true
+    stay_end_animation: true
+  scan_1:
+    material: CYAN_STAINED_GLASS_PANE
+    slots: [9, 18, 27]
+    tick: 2
+  scan_2:
+    material: LIGHT_BLUE_STAINED_GLASS_PANE
+    slots: [10, 19, 28]
+    tick: 3
+  scan_3:
+    material: CYAN_STAINED_GLASS_PANE
+    slots: [11, 20, 29]
+    tick: 4
+  scan_4:
+    material: LIGHT_BLUE_STAINED_GLASS_PANE
+    slots: [12, 21, 30]
+    tick: 5
+  scan_5:
+    material: CYAN_STAINED_GLASS_PANE
+    slots: [13, 22, 31]
+    tick: 6
+  scan_6:
+    material: LIGHT_BLUE_STAINED_GLASS_PANE
+    slots: [14, 23, 32]
+    tick: 7
+  scan_7:
+    material: CYAN_STAINED_GLASS_PANE
+    slots: [15, 24, 33]
+    tick: 8
+  scan_8:
+    material: LIGHT_BLUE_STAINED_GLASS_PANE
+    slots: [16, 25, 34]
+    tick: 9
+  scan_9:
+    material: CYAN_STAINED_GLASS_PANE
+    slots: [17, 26, 35]
+    tick: 10
+  status:
+    material: COMPASS
+    slot: 4
+    display_name: '<aqua><bold>Scan Complete</bold>'
+    click_commands:
+      - '[message] &bScanner ready.'

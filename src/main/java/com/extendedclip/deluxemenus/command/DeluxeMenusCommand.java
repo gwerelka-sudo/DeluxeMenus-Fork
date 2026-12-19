@@ -59,6 +59,12 @@ public class DeluxeMenusCommand implements BasicCommand {
         final CommandSender sender = source.getSender();
         final List<String> arguments = Arrays.asList(args);
 
+        if (arguments.size() > 1) {
+            SubCommand command = subCommands.get(arguments.get(0).toLowerCase(java.util.Locale.ROOT));
+            if (command == null) return List.of();
+            List<String> suggestions = command.onTabComplete(sender, arguments);
+            return suggestions == null ? List.of() : suggestions;
+        }
         return subCommands.values()
                 .stream()
                 .map(sc -> sc.onTabComplete(sender, arguments))
@@ -70,6 +76,7 @@ public class DeluxeMenusCommand implements BasicCommand {
 
     private void registerSubCommands() {
         final List<SubCommand> commands = List.of(
+                new CreatorCommand(plugin),
                 new DumpCommand(plugin),
                 new ExecuteCommand(plugin),
                 new HelpCommand(plugin),

@@ -31,6 +31,9 @@ public class Menu {
     private final DeluxeMenus plugin;
     private final MenuOptions options;
     private final Map<Integer, TreeMap<Integer, MenuItem>> items;
+    private final List<MenuItem> animationItems;
+
+    private record FrameSlot(int slot, int tick) {}
     // menu path starting from the plugin directory
     private final String path;
 
@@ -40,11 +43,13 @@ public class Menu {
             final @NotNull DeluxeMenus plugin,
             final @NotNull MenuOptions options,
             final @NotNull Map<Integer, TreeMap<Integer, MenuItem>> items,
+            final @NotNull List<MenuItem> animationItems,
             final @NotNull String path
     ) {
         this.plugin = plugin;
         this.options = options;
         this.items = items;
+        this.animationItems = List.copyOf(animationItems);
         this.path = path;
 
         if (this.options.registerCommands()) {
@@ -192,6 +197,7 @@ public class Menu {
 
         holder.stopPlaceholderUpdate();
         holder.stopRefreshTask();
+        holder.stopAnimation();
 
         if (executeCloseActions) {
             holder.getMenu().map(Menu::options).map(MenuOptions::closeHandler).flatMap(h -> h).ifPresent(h -> h.onClick(holder));
@@ -209,6 +215,7 @@ public class Menu {
 
     public static void closeMenuForShutdown(final @NotNull DeluxeMenus plugin, final @NotNull Player player) {
         getMenuHolder(player).ifPresent(MenuHolder::stopPlaceholderUpdate);
+        getMenuHolder(player).ifPresent(MenuHolder::stopAnimation);
 
         player.closeInventory();
         cleanInventory(plugin, player);
@@ -268,7 +275,7 @@ public class Menu {
     }
 
     public void openMenu(final @NotNull Player viewer, final @Nullable Map<String, String> args, final @Nullable Player placeholderPlayer) {
-        if (items == null || items.isEmpty()) {
+        if (items == null || (items.isEmpty() && animationItems.isEmpty())) {
             return;
         }
 
@@ -328,6 +335,7 @@ public class Menu {
                 }
             }
 
+            activeItems.addAll(selectAnimationItems(holder));
             if (activeItems.isEmpty()) {
                 return;
             }
@@ -350,6 +358,7 @@ public class Menu {
             holder.setInventory(inventory);
 
             boolean update = false;
+            Map<MenuItem, ItemStack> animationItems = new LinkedHashMap<>();
 
             for (MenuItem item : activeItems) {
 
@@ -377,13 +386,17 @@ public class Menu {
                     update = true;
                 }
 
-                inventory.setItem(item.options().slot(), iStack);
+                if (options.animation()) {
+                    animationItems.put(item, iStack);
+                } else {
+                    inventory.setItem(item.options().slot(), iStack);
+                }
             }
 
             final boolean updatePlaceholders = update;
 
             Bukkit.getScheduler().runTask(plugin, () -> {
-                if(options.refresh()) {
+                if(!options.animation() && options.refresh()) {
                     holder.startRefreshTask();
                 }
 
@@ -394,9 +407,14 @@ public class Menu {
                 viewer.openInventory(inventory);
                 menuHolders.add(holder);
 
-        if (updatePlaceholders) {
-          holder.startUpdatePlaceholdersTask();
-        }
+                if (options.animation()) {
+                    MenuAnimation.start(holder, animationItems, () -> {
+                        if (options.refresh()) holder.startRefreshTask();
+                        if (updatePlaceholders) holder.startUpdatePlaceholdersTask();
+                    });
+                } else if (updatePlaceholders) {
+                    holder.startUpdatePlaceholdersTask();
+                }
       });
 
       Bukkit.getScheduler().runTask(plugin, () -> {
@@ -412,6 +430,26 @@ public class Menu {
 
     public @NotNull Map<Integer, TreeMap<Integer, MenuItem>> getMenuItems() {
         return this.items;
+    }
+
+    public Set<MenuItem> selectAnimationItems(MenuHolder holder) {
+        Map<FrameSlot, TreeMap<Integer, MenuItem>> groups = new HashMap<>();
+        for (MenuItem item : animationItems) {
+            if (item.options().slot() < 0 || item.options().slot() >= options.size()) continue;
+            FrameSlot key = new FrameSlot(item.options().slot(), item.options().tick());
+            groups.computeIfAbsent(key, ignored -> new TreeMap<>()).put(item.options().priority(), item);
+        }
+        Set<MenuItem> selected = new HashSet<>();
+        for (TreeMap<Integer, MenuItem> group : groups.values()) {
+            for (MenuItem item : group.values()) {
+                if (item.options().viewRequirements().isEmpty()
+                        || item.options().viewRequirements().get().evaluate(holder)) {
+                    selected.add(item);
+                    break;
+                }
+            }
+        }
+        return selected;
     }
 
     public @NotNull Optional<String> getMenuCommandUsed(final @NotNull String command) {
