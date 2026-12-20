@@ -799,6 +799,13 @@ public class DeluxeMenusConfig {
                 builder.viewRequirements(this.getRequirements(c, currentPath + "view_requirement"));
             }
 
+            if (c.contains(currentPath + "any_click_commands")) {
+                builder.anyClickHandler(getClickHandler(c, currentPath + "any_click_commands"));
+                if (c.contains(currentPath + "any_click_requirement")) {
+                    builder.anyClickRequirements(this.getRequirements(c, currentPath + "any_click_requirement"));
+                }
+            }
+
             if (c.contains(currentPath + "click_commands")) {
                 builder.clickHandler(getClickHandler(c, currentPath + "click_commands"));
                 if (c.contains(currentPath + "click_requirement")) {

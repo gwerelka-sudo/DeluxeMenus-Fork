@@ -100,6 +100,28 @@ items:
 Примеры в `examples/` — `animated_shop.yml`, `animated_pulse.yml`,
 `animated_scanner.yml` и `animation_example.yml`.
 
+## Любой клик
+
+`any_click_commands` выполняется перед обработчиком конкретного клика.
+Необязательный `any_click_requirement` использует обычный формат требований.
+При отказе команды любого клика пропускаются и выполняются `deny_commands`.
+Обработка конкретного клика может продолжиться. Для загрузки требований нужен
+список `any_click_commands`.
+
+```yaml
+any_click_commands:
+  - '[message] &aClicked!'
+any_click_requirement:
+  requirements:
+    permission:
+      type: has permission
+      permission: menu.use
+      deny_commands:
+        - '[message] &cNo permission!'
+left_click_commands:
+  - '[message] &eLeft click'
+```
+
 ## Клики выброса
 
 `drop_click_commands` срабатывает на Q, а `control_drop_click_commands` на Ctrl+Q.

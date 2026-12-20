@@ -132,6 +132,27 @@ Creator messages use the English `DeluxeMenus+ В»` prefix. Tab completion
 suggests GUI types and chest row counts.
 
 
+## Any click
+
+`any_click_commands` runs before the click-specific handler. Its optional
+`any_click_requirement` uses the usual requirements format. A failed requirement
+skips the any-click commands and runs its deny commands, while the specific
+click can still proceed. Include `any_click_commands` to load the requirements.
+
+```yaml
+any_click_commands:
+  - '[message] &aClicked!'
+any_click_requirement:
+  requirements:
+    permission:
+      type: has permission
+      permission: menu.use
+      deny_commands:
+        - '[message] &cNo permission!'
+left_click_commands:
+  - '[message] &eLeft click'
+```
+
 ## Drop clicks
 
 Use `drop_click_commands` for Q and `control_drop_click_commands` for Ctrl+Q.

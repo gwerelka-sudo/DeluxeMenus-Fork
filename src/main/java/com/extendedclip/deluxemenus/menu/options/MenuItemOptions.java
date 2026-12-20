@@ -74,6 +74,7 @@ public class MenuItemOptions {
     private final boolean updatePlaceholders;
 
     private final ClickHandler clickHandler;
+    private final ClickHandler anyClickHandler;
     private final ClickHandler leftClickHandler;
     private final ClickHandler rightClickHandler;
     private final ClickHandler shiftLeftClickHandler;
@@ -84,6 +85,7 @@ public class MenuItemOptions {
 
     private final RequirementList viewRequirements;
     private final RequirementList clickRequirements;
+    private final RequirementList anyClickRequirements;
     private final RequirementList leftClickRequirements;
     private final RequirementList rightClickRequirements;
     private final RequirementList shiftLeftClickRequirements;
@@ -138,6 +140,7 @@ public class MenuItemOptions {
         this.priority = builder.priority;
         this.updatePlaceholders = builder.updatePlaceholders;
         this.clickHandler = builder.clickHandler;
+        this.anyClickHandler = builder.anyClickHandler;
         this.leftClickHandler = builder.leftClickHandler;
         this.rightClickHandler = builder.rightClickHandler;
         this.shiftLeftClickHandler = builder.shiftLeftClickHandler;
@@ -147,6 +150,7 @@ public class MenuItemOptions {
         this.controlDropClickHandler = builder.controlDropClickHandler;
         this.viewRequirements = builder.viewRequirements;
         this.clickRequirements = builder.clickRequirements;
+        this.anyClickRequirements = builder.anyClickRequirements;
         this.leftClickRequirements = builder.leftClickRequirements;
         this.rightClickRequirements = builder.rightClickRequirements;
         this.shiftLeftClickRequirements = builder.shiftLeftClickRequirements;
@@ -336,6 +340,10 @@ public class MenuItemOptions {
         return Optional.ofNullable(clickHandler);
     }
 
+    public @NotNull Optional<ClickHandler> anyClickHandler() {
+        return Optional.ofNullable(anyClickHandler);
+    }
+
     public @NotNull Optional<ClickHandler> leftClickHandler() {
         return Optional.ofNullable(leftClickHandler);
     }
@@ -370,6 +378,10 @@ public class MenuItemOptions {
 
     public @NotNull Optional<RequirementList> clickRequirements() {
         return Optional.ofNullable(clickRequirements);
+    }
+
+    public @NotNull Optional<RequirementList> anyClickRequirements() {
+        return Optional.ofNullable(anyClickRequirements);
     }
 
     public @NotNull Optional<RequirementList> leftClickRequirements() {
@@ -443,6 +455,7 @@ public class MenuItemOptions {
                 .priority(this.priority)
                 .updatePlaceholders(this.updatePlaceholders)
                 .clickHandler(this.clickHandler)
+                .anyClickHandler(this.anyClickHandler)
                 .leftClickHandler(this.leftClickHandler)
                 .rightClickHandler(this.rightClickHandler)
                 .shiftLeftClickHandler(this.shiftLeftClickHandler)
@@ -452,6 +465,7 @@ public class MenuItemOptions {
                 .controlDropClickHandler(this.controlDropClickHandler)
                 .viewRequirements(this.viewRequirements)
                 .clickRequirements(this.clickRequirements)
+                .anyClickRequirements(this.anyClickRequirements)
                 .leftClickRequirements(this.leftClickRequirements)
                 .rightClickRequirements(this.rightClickRequirements)
                 .shiftLeftClickRequirements(this.shiftLeftClickRequirements)
@@ -516,6 +530,7 @@ public class MenuItemOptions {
         private boolean updatePlaceholders;
 
         private ClickHandler clickHandler;
+        private ClickHandler anyClickHandler;
         private ClickHandler leftClickHandler;
         private ClickHandler rightClickHandler;
         private ClickHandler shiftLeftClickHandler;
@@ -526,6 +541,7 @@ public class MenuItemOptions {
 
         private RequirementList viewRequirements;
         private RequirementList clickRequirements;
+        private RequirementList anyClickRequirements;
         private RequirementList leftClickRequirements;
         private RequirementList rightClickRequirements;
         private RequirementList shiftLeftClickRequirements;
@@ -781,6 +797,11 @@ public class MenuItemOptions {
             return this;
         }
 
+        public MenuItemOptionsBuilder anyClickHandler(final @Nullable ClickHandler anyClickHandler) {
+            this.anyClickHandler = anyClickHandler;
+            return this;
+        }
+
         public MenuItemOptionsBuilder leftClickHandler(final @Nullable ClickHandler leftClickHandler) {
             this.leftClickHandler = leftClickHandler;
             return this;
@@ -823,6 +844,11 @@ public class MenuItemOptions {
 
         public MenuItemOptionsBuilder clickRequirements(final @Nullable RequirementList clickRequirements) {
             this.clickRequirements = clickRequirements;
+            return this;
+        }
+
+        public MenuItemOptionsBuilder anyClickRequirements(final @Nullable RequirementList anyClickRequirements) {
+            this.anyClickRequirements = anyClickRequirements;
             return this;
         }
 

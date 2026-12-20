@@ -149,6 +149,11 @@ public class PlayerListener extends Listener {
             return;
         }
 
+        handleClick(player, holder, item.options().anyClickHandler(), item.options().anyClickRequirements());
+        if (Menu.getMenuHolder(player).orElse(null) != holder) {
+            return;
+        }
+
         if (event.getClick() == ClickType.DOUBLE_CLICK) {
             return;
         }
