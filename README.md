@@ -84,6 +84,10 @@ items:
 
 - `ticks` sets the interval between frames in server ticks, with a minimum of 1.
 - `tick` sets the item's frame number. Items without it appear when the animation ends.
+- Item-level `tick` and `ticks` accept a number, a comma-separated string, or
+  a YAML list. Ranges are inclusive. For example, `ticks: '5-9,4,3'` shows the
+  item on frames 3 through 9. Use `stay_while_animation: false` for it to
+  disappear between nonconsecutive frames.
 - `stay_while_animation` keeps the item visible until the animation ends.
 - `stay_end_animation` keeps the item visible after the animation.
 - `tick-sound` and `end-sound` play on frame appearance and completion. Use an
@@ -163,3 +167,66 @@ Dust accepts a hex color and size (default red and 1). Size must be greater
 than 0 and at most 4. Dust transitions require two hex colors and accept a size.
 Block and item particles require a material. Particles requiring other data
 types may be unsupported. Invalid arguments are logged to the server console.
+
+## Loop animations
+
+```yaml
+loop:
+  enabled: true
+  ticks: 5
+items:
+  red:
+    material: RED_STAINED_GLASS_PANE
+    slot: 13
+    loop_ticks: '1,4'
+  yellow:
+    material: YELLOW_STAINED_GLASS_PANE
+    slot: 13
+    loop_ticks: '2,5'
+  green:
+    material: LIME_STAINED_GLASS_PANE
+    slot: 13
+    loop_ticks: '3,6'
+```
+
+The loop begins after the opening animation and stops when the menu closes.
+Menu-level `loop.ticks` is the interval in server ticks. Item-level `loop_tick` and `loop_ticks`
+lists frame numbers starting at 1. Comma-separated numbers, ranges such as
+`'2-4,7'`, and YAML lists are supported. The highest frame number determines
+the cycle length. An empty frame shows the normal item underneath, or an empty
+slot if none exists. View requirements, priorities and clicks apply to the
+visible frame item. With looping disabled, these items are treated as normal
+menu items. See `examples/loop_animation.yml`.
+
+
+## Item frames
+
+```yaml
+items:
+  reward:
+    material: DIAMOND
+    slot: 13
+    display_name: '&6Reward'
+    frames:
+      ticks: 10
+      mode: ping_pong
+      items:
+        - material: DIAMOND
+          display_name: '&bDiamond'
+        - material: EMERALD
+          display_name: '&aEmerald'
+        - material: GOLD_INGOT
+          display_name: '&6Gold'
+    click_commands:
+      - '[message] &6&lDeluxe&r&eMenus &fReward selected.'
+```
+
+Frames run while the item is visible. Each frame inherits the base item's
+settings and can override `material`, `display_name`, `lore`, `amount`,
+`model_data`, `item_model` and `components`. Component entries override
+matching base entries. Click handlers and requirements belong to the base item.
+
+`ticks` is the interval in server ticks, defaulting to 10. Modes are `forward`,
+`ping_pong` and `random`. Random mode avoids repeating the previous frame
+when there is more than one frame. Item frames also work with menu loops.
+See `examples/item_frames.yml`.
