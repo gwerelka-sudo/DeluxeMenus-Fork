@@ -132,6 +132,53 @@ Creator messages use the English `DeluxeMenus+ В»` prefix. Tab completion
 suggests GUI types and chest row counts.
 
 
+## Drop clicks
+
+Use `drop_click_commands` for Q and `control_drop_click_commands` for Ctrl+Q.
+Each has its own optional requirements section. The corresponding commands field
+must be present for its requirements to load. Set these keys on a menu item.
+
+```yaml
+drop_click_commands:
+  - '[message] &aQ pressed'
+drop_click_requirement:
+  requirements:
+    permission:
+      type: has permission
+      permission: menu.drop
+      deny_commands:
+        - '[message] &cNo permission!'
+control_drop_click_commands:
+  - '[message] &aCtrl+Q pressed'
+control_drop_click_requirement:
+  requirements:
+    permission:
+      type: has permission
+      permission: menu.control_drop
+      deny_commands:
+        - '[message] &cNo permission!'
+```
+
+Generic `click_commands` takes priority over click-specific handlers.
+
+## ItemCheck expansion
+
+The standalone PlaceholderAPI expansion in `itemcheck-expansion/` checks the
+player's main-hand item. Build it with `gradlew.bat -p itemcheck-expansion jar`,
+place the JAR in `plugins/PlaceholderAPI/expansions/`, and register it with
+`/papi register ItemCheck-1.3.0.jar`.
+
+```text
+%itemcheck_can_enchant:mending%
+%itemcheck_enchantments:unbreaking=3+%
+%itemcheck_enchantments:unbreaking=3-5%
+%itemcheck_itemname_contains_sword,axe,stone%
+```
+
+All return `yes` or `no`. `can_enchant` checks applicability for any registered
+enchantment and does not check conflicts with existing enchantments. The
+`contains` list matches any substring of the material ID.
+
 ## Display and item actions
 
 These actions can be used in click commands and other action lists.

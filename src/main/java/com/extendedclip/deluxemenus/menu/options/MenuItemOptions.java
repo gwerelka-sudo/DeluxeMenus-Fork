@@ -79,6 +79,8 @@ public class MenuItemOptions {
     private final ClickHandler shiftLeftClickHandler;
     private final ClickHandler shiftRightClickHandler;
     private final ClickHandler middleClickHandler;
+    private final ClickHandler dropClickHandler;
+    private final ClickHandler controlDropClickHandler;
 
     private final RequirementList viewRequirements;
     private final RequirementList clickRequirements;
@@ -87,6 +89,8 @@ public class MenuItemOptions {
     private final RequirementList shiftLeftClickRequirements;
     private final RequirementList shiftRightClickRequirements;
     private final RequirementList middleClickRequirements;
+    private final RequirementList dropClickRequirements;
+    private final RequirementList controlDropClickRequirements;
 
     private MenuItemOptions(final @NotNull MenuItemOptionsBuilder builder) {
         this.material = builder.material;
@@ -139,6 +143,8 @@ public class MenuItemOptions {
         this.shiftLeftClickHandler = builder.shiftLeftClickHandler;
         this.shiftRightClickHandler = builder.shiftRightClickHandler;
         this.middleClickHandler = builder.middleClickHandler;
+        this.dropClickHandler = builder.dropClickHandler;
+        this.controlDropClickHandler = builder.controlDropClickHandler;
         this.viewRequirements = builder.viewRequirements;
         this.clickRequirements = builder.clickRequirements;
         this.leftClickRequirements = builder.leftClickRequirements;
@@ -146,6 +152,8 @@ public class MenuItemOptions {
         this.shiftLeftClickRequirements = builder.shiftLeftClickRequirements;
         this.shiftRightClickRequirements = builder.shiftRightClickRequirements;
         this.middleClickRequirements = builder.middleClickRequirements;
+        this.dropClickRequirements = builder.dropClickRequirements;
+        this.controlDropClickRequirements = builder.controlDropClickRequirements;
     }
 
     public static @NotNull MenuItemOptionsBuilder builder() {
@@ -348,6 +356,14 @@ public class MenuItemOptions {
         return Optional.ofNullable(middleClickHandler);
     }
 
+    public @NotNull Optional<ClickHandler> dropClickHandler() {
+        return Optional.ofNullable(dropClickHandler);
+    }
+
+    public @NotNull Optional<ClickHandler> controlDropClickHandler() {
+        return Optional.ofNullable(controlDropClickHandler);
+    }
+
     public @NotNull Optional<RequirementList> viewRequirements() {
         return Optional.ofNullable(viewRequirements);
     }
@@ -374,6 +390,14 @@ public class MenuItemOptions {
 
     public @NotNull Optional<RequirementList> middleClickRequirements() {
         return Optional.ofNullable(middleClickRequirements);
+    }
+
+    public @NotNull Optional<RequirementList> dropClickRequirements() {
+        return Optional.ofNullable(dropClickRequirements);
+    }
+
+    public @NotNull Optional<RequirementList> controlDropClickRequirements() {
+        return Optional.ofNullable(controlDropClickRequirements);
     }
 
     public @NotNull MenuItemOptionsBuilder asBuilder() {
@@ -424,13 +448,17 @@ public class MenuItemOptions {
                 .shiftLeftClickHandler(this.shiftLeftClickHandler)
                 .shiftRightClickHandler(this.shiftRightClickHandler)
                 .middleClickHandler(this.middleClickHandler)
+                .dropClickHandler(this.dropClickHandler)
+                .controlDropClickHandler(this.controlDropClickHandler)
                 .viewRequirements(this.viewRequirements)
                 .clickRequirements(this.clickRequirements)
                 .leftClickRequirements(this.leftClickRequirements)
                 .rightClickRequirements(this.rightClickRequirements)
                 .shiftLeftClickRequirements(this.shiftLeftClickRequirements)
                 .shiftRightClickRequirements(this.shiftRightClickRequirements)
-                .middleClickRequirements(this.middleClickRequirements);
+                .middleClickRequirements(this.middleClickRequirements)
+                .dropClickRequirements(this.dropClickRequirements)
+                .controlDropClickRequirements(this.controlDropClickRequirements);
     }
 
     public static class MenuItemOptionsBuilder {
@@ -493,6 +521,8 @@ public class MenuItemOptions {
         private ClickHandler shiftLeftClickHandler;
         private ClickHandler shiftRightClickHandler;
         private ClickHandler middleClickHandler;
+        private ClickHandler dropClickHandler;
+        private ClickHandler controlDropClickHandler;
 
         private RequirementList viewRequirements;
         private RequirementList clickRequirements;
@@ -501,6 +531,8 @@ public class MenuItemOptions {
         private RequirementList shiftLeftClickRequirements;
         private RequirementList shiftRightClickRequirements;
         private RequirementList middleClickRequirements;
+        private RequirementList dropClickRequirements;
+        private RequirementList controlDropClickRequirements;
 
         private MenuItemOptionsBuilder() {
         }
@@ -774,6 +806,16 @@ public class MenuItemOptions {
             return this;
         }
 
+        public MenuItemOptionsBuilder dropClickHandler(final @Nullable ClickHandler dropClickHandler) {
+            this.dropClickHandler = dropClickHandler;
+            return this;
+        }
+
+        public MenuItemOptionsBuilder controlDropClickHandler(final @Nullable ClickHandler controlDropClickHandler) {
+            this.controlDropClickHandler = controlDropClickHandler;
+            return this;
+        }
+
         public MenuItemOptionsBuilder viewRequirements(final @Nullable RequirementList viewRequirements) {
             this.viewRequirements = viewRequirements;
             return this;
@@ -806,6 +848,16 @@ public class MenuItemOptions {
 
         public MenuItemOptionsBuilder middleClickRequirements(final @Nullable RequirementList middleClickRequirements) {
             this.middleClickRequirements = middleClickRequirements;
+            return this;
+        }
+
+        public MenuItemOptionsBuilder dropClickRequirements(final @Nullable RequirementList dropClickRequirements) {
+            this.dropClickRequirements = dropClickRequirements;
+            return this;
+        }
+
+        public MenuItemOptionsBuilder controlDropClickRequirements(final @Nullable RequirementList controlDropClickRequirements) {
+            this.controlDropClickRequirements = controlDropClickRequirements;
             return this;
         }
 

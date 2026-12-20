@@ -1,0 +1,114 @@
+# Green glass sweeps inward. Equipment and books appear after the sweep.
+# Register this file under gui_menus in config.yml, then run /dm reload.
+# The lower three rows use virtual player-inventory slots 54-80.
+menu_title: 'Enchantments'
+open_command: enchantdemo
+size: 90
+hide_inventory: true
+animation:
+  enabled: true
+  ticks: 3
+  tick-sound: ''
+  end-sound: ''
+items:
+  sweep_1:
+    material: LIME_STAINED_GLASS_PANE
+    slots: '0,8,9,17,18,26,27,35,36,44,45,53,54,62,63,71,72,80'
+    tick: 1
+    stay_while_animation: false
+    stay_end_animation: false
+    display_name: ' '
+  sweep_2:
+    material: LIME_STAINED_GLASS_PANE
+    slots: '1,7,10,16,19,25,28,34,37,43,46,52,55,61,64,70,73,79'
+    tick: 2
+    stay_while_animation: false
+    stay_end_animation: false
+    display_name: ' '
+  sweep_3:
+    material: LIME_STAINED_GLASS_PANE
+    slots: '2,6,11,15,20,24,29,33,38,42,47,51,56,60,65,69,74,78'
+    tick: 3
+    stay_while_animation: false
+    stay_end_animation: false
+    display_name: ' '
+  sweep_4:
+    material: LIME_STAINED_GLASS_PANE
+    slots: '3,5,12,14,21,23,30,32,39,41,48,50,57,59,66,68,75,77'
+    tick: 4
+    stay_while_animation: false
+    stay_end_animation: false
+    display_name: ' '
+  sweep_5:
+    material: LIME_STAINED_GLASS_PANE
+    slots: '4,13,22,31,40,49,58,67,76'
+    tick: 5
+    stay_while_animation: false
+    stay_end_animation: false
+    display_name: ' '
+  equipment_0:
+    material: DIAMOND_AXE
+    slot: 0
+  equipment_1:
+    material: DIAMOND_PICKAXE
+    slot: 1
+  equipment_2:
+    material: DIAMOND_SHOVEL
+    slot: 2
+  equipment_3:
+    material: DIAMOND_HOE
+    slot: 3
+  equipment_4:
+    material: TRIDENT
+    slot: 4
+  equipment_5:
+    material: MACE
+    slot: 5
+  equipment_6:
+    material: FISHING_ROD
+    slot: 6
+  equipment_7:
+    material: BOW
+    slot: 7
+  equipment_8:
+    material: CROSSBOW
+    slot: 8
+  equipment_9:
+    material: DIAMOND_SWORD
+    slot: 9
+  equipment_18:
+    material: DIAMOND_HELMET
+    slot: 18
+  equipment_27:
+    material: DIAMOND_CHESTPLATE
+    slot: 27
+  equipment_36:
+    material: DIAMOND_LEGGINGS
+    slot: 36
+  equipment_45:
+    material: DIAMOND_BOOTS
+    slot: 45
+  final_glass:
+    material: LIME_STAINED_GLASS_PANE
+    slots: '10,11,12,13,14,15,16,17,19,28,37,40,41,42,43,44,46,55,58,64,67,73,74,75,76'
+    display_name: ' '
+  book_56:
+    material: ENCHANTED_BOOK
+    slot: 56
+    enchantments:
+      - 'UNBREAKING;3'
+  book_57:
+    material: ENCHANTED_BOOK
+    slot: 57
+    enchantments:
+      - 'MENDING;1'
+  book_65:
+    material: ENCHANTED_BOOK
+    slot: 65
+    enchantments:
+      - 'VANISHING_CURSE;1'
+  book_66:
+    material: ENCHANTED_BOOK
+    slot: 66
+    enchantments:
+      - 'BINDING_CURSE;1'

@@ -100,6 +100,54 @@ items:
 Примеры в `examples/` — `animated_shop.yml`, `animated_pulse.yml`,
 `animated_scanner.yml` и `animation_example.yml`.
 
+## Клики выброса
+
+`drop_click_commands` срабатывает на Q, а `control_drop_click_commands` на Ctrl+Q.
+Для каждого доступны отдельные требования в `drop_click_requirement` и
+`control_drop_click_requirement`. Для загрузки требований нужен соответствующий
+список команд. Поля указываются внутри предмета меню.
+
+```yaml
+drop_click_commands:
+  - '[message] &aQ pressed'
+drop_click_requirement:
+  requirements:
+    permission:
+      type: has permission
+      permission: menu.drop
+      deny_commands:
+        - '[message] &cNo permission!'
+control_drop_click_commands:
+  - '[message] &aCtrl+Q pressed'
+control_drop_click_requirement:
+  requirements:
+    permission:
+      type: has permission
+      permission: menu.control_drop
+      deny_commands:
+        - '[message] &cNo permission!'
+```
+
+Общий `click_commands` имеет приоритет над командами отдельных типов кликов.
+
+## ItemCheck для PlaceholderAPI
+
+Отдельный expansion в `itemcheck-expansion/` проверяет предмет в основной руке.
+Соберите его через `gradlew.bat -p itemcheck-expansion jar`, поместите JAR в
+`plugins/PlaceholderAPI/expansions/` и выполните
+`/papi register ItemCheck-1.3.0.jar`.
+
+```text
+%itemcheck_can_enchant:mending%
+%itemcheck_enchantments:unbreaking=3+%
+%itemcheck_enchantments:unbreaking=3-5%
+%itemcheck_itemname_contains_sword,axe,stone%
+```
+
+Плейсхолдеры возвращают `yes` или `no`. `can_enchant` проверяет применимость
+зачарования к предмету без проверки конфликтов с имеющимися чарами.
+`contains` ищет любую из подстрок в ID материала.
+
 ## Creator
 
 `/dm creator chest 4` открывает редактор на 4 строки. Доступны также
@@ -124,12 +172,12 @@ items:
 Пример находится в `examples/loop_animation.yml`.
 
 
-## ����� ������ ��������
+## Кадры одного предмета
 
-`loop_tick` �������������� ������� � `loop_ticks`.
+`loop_tick` поддерживается наравне с `loop_ticks`.
 
-� ������� `frames` ����� ������ `ticks`, `mode` � ������ `items`.
-������ `forward`, `ping_pong` � `random` ������ ������� ������.
-����� ��������� ��������� �������� � ����� ������ ��������, ��������,
-��������, ����������, ������ � ����������. ����� � ���������� ��������
-� ��������� ��������. ������ ��������� � `examples/item_frames.yml`.
+В разделе `frames` можно задать `ticks`, `mode` и список `items`.
+Режимы `forward`, `ping_pong` и `random` меняют порядок кадров.
+Кадры наследуют настройки предмета и могут менять материал, название,
+описание, количество, модель и компоненты. Клики и требования задаются
+у основного предмета. Пример находится в `examples/item_frames.yml`.

@@ -189,6 +189,14 @@ public class PlayerListener extends Listener {
             if (handleClick(player, holder, item.options().middleClickHandler(), item.options().middleClickRequirements())) {
             }
         }
+
+        if (event.getClick() == ClickType.DROP) {
+            handleClick(player, holder, item.options().dropClickHandler(), item.options().dropClickRequirements());
+        }
+
+        if (event.getClick() == ClickType.CONTROL_DROP) {
+            handleClick(player, holder, item.options().controlDropClickHandler(), item.options().controlDropClickRequirements());
+        }
     }
 
     @EventHandler(priority = EventPriority.MONITOR, ignoreCancelled = true)

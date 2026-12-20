@@ -841,6 +841,20 @@ public class DeluxeMenusConfig {
                 }
             }
 
+            if (c.contains(currentPath + "drop_click_commands")) {
+                builder.dropClickHandler(getClickHandler(c, currentPath + "drop_click_commands"));
+                if (c.contains(currentPath + "drop_click_requirement")) {
+                    builder.dropClickRequirements(this.getRequirements(c, currentPath + "drop_click_requirement"));
+                }
+            }
+
+            if (c.contains(currentPath + "control_drop_click_commands")) {
+                builder.controlDropClickHandler(getClickHandler(c, currentPath + "control_drop_click_commands"));
+                if (c.contains(currentPath + "control_drop_click_requirement")) {
+                    builder.controlDropClickRequirements(this.getRequirements(c, currentPath + "control_drop_click_requirement"));
+                }
+            }
+
             List<Integer> slots = new ArrayList<>();
 
             if (c.contains(currentPath + "slots")) {
