@@ -9,6 +9,7 @@ import org.bukkit.enchantments.Enchantment;
 import org.bukkit.entity.Player;
 import org.bukkit.inventory.ItemStack;
 import org.bukkit.inventory.meta.ItemMeta;
+import org.bukkit.inventory.meta.EnchantmentStorageMeta;
 
 import java.util.Map;
 
@@ -30,6 +31,26 @@ final class ItemActions {
                 ItemMeta meta = item.getItemMeta();
                 if (meta == null) return;
                 meta.addEnchant(enchantment, level, true);
+                item.setItemMeta(meta);
+            } else if (type == ActionType.UNENCHANT) {
+                String name = input.trim();
+                Enchantment enchantment = null;
+                if (!name.isEmpty()) {
+                    if (name.split("\\s+").length != 1)
+                        throw new IllegalArgumentException("Expected one enchantment or no argument");
+                    enchantment = RegistryUtils.byNameOrKey(Registry.ENCHANTMENT, name);
+                    if (enchantment == null) throw new IllegalArgumentException("Unknown enchantment: " + name);
+                }
+                ItemMeta meta = item.getItemMeta();
+                if (meta == null) return;
+                for (Enchantment existing : java.util.Set.copyOf(meta.getEnchants().keySet())) {
+                    if (enchantment == null || enchantment.equals(existing)) meta.removeEnchant(existing);
+                }
+                if (meta instanceof EnchantmentStorageMeta stored) {
+                    for (Enchantment existing : java.util.Set.copyOf(stored.getStoredEnchants().keySet())) {
+                        if (enchantment == null || enchantment.equals(existing)) stored.removeStoredEnchant(existing);
+                    }
+                }
                 item.setItemMeta(meta);
             } else {
                 String[] parts = input.trim().split("\\s+", 2);

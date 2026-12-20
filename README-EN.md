@@ -159,6 +159,17 @@ is modified. Menu icon components remain configured separately under
 `components`. Enchant levels may exceed the normal enchantment maximum;
 the server's data format still applies.
 
+Use `[unenchant] minecraft:sharpness` to remove one enchantment from the
+main-hand item, or `[unenchant]` to remove all enchantments. Stored enchantments
+on enchanted books are included. An unknown enchantment is logged and leaves
+the item unchanged.
+
+```yaml
+click_commands:
+  - '[unenchant] minecraft:sharpness'
+  # Use [unenchant] alone to remove all enchantments.
+```
+
 For a component value, use the SNBT syntax accepted by your server version.
 Prefix the component ID with `!` to remove it. Quote the full YAML action when
 it contains special characters.

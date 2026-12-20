@@ -134,6 +134,7 @@ public class ClickActionTask extends BukkitRunnable {
                 break;
 
             case ENCHANT:
+            case UNENCHANT:
             case COMPONENT:
                 ItemActions.apply(plugin, player, holder.orElse(null), actionType, executable);
                 break;

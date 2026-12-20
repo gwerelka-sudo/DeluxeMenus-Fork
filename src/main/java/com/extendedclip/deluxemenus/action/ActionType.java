@@ -30,6 +30,8 @@ public enum ActionType {
   PARTICLE("[particle]", "Show particles to the menu viewer", "- '[particle] <type> [delta] [count] [color] [size]'"),
   PARTICLE_WORLD("[particleworld]", "Show particles to nearby players", "- '[particleworld] <type> [delta] [count] [color] [size]'"),
   ENCHANT("[enchant]", "Enchant the item in the player's main hand", "- '[enchant] <enchantment> <level>'"),
+  UNENCHANT("[unenchant]", "Remove one or all enchantments from the player's main hand",
+      "- '[unenchant] [enchantment]'"),
   COMPONENT("[component]", "Set or remove a main-hand item component", "- '[component] <component> <snbt>' or '[component] !<component>'"),
   LOG("[log]", "Log a message to the console", "- [log] <level> <message>"),
   BROADCAST("[broadcast]", "Broadcast a message to the server", "- '[broadcast] <message>"),
