@@ -1,0 +1,31 @@
+menu_title: '<aqua>Item frames'
+open_command: framedemo
+size: 27
+
+loop:
+  enabled: true
+  ticks: 5
+
+items:
+  animated_reward:
+    material: DIAMOND
+    slot: 13
+    display_name: '&6Reward'
+    lore:
+      - '&7Click to claim'
+    frames:
+      ticks: 10
+      mode: ping_pong
+      items:
+        - material: DIAMOND
+          display_name: '&bDiamond'
+        - material: EMERALD
+          display_name: '&aEmerald'
+        - material: GOLD_INGOT
+          display_name: '&6Gold'
+    click_commands:
+      - '[message] &6&lDeluxe&r&eMenus &fReward selected.'
+  indicator:
+    material: LIME_STAINED_GLASS_PANE
+    slot: 22
+    loop_tick: 1

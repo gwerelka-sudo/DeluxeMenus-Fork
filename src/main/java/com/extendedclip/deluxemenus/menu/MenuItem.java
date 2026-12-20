@@ -64,6 +64,10 @@ public class MenuItem {
 
     private final DeluxeMenus plugin;
     private final MenuItemOptions options;
+    private ItemFrameSequence frameSequence;
+
+    public ItemFrameSequence frameSequence() { return frameSequence; }
+    public void setFrameSequence(ItemFrameSequence sequence) { this.frameSequence = sequence; }
 
     public MenuItem(@NotNull final DeluxeMenus plugin, @NotNull final MenuItemOptions options) {
         this.plugin = plugin;

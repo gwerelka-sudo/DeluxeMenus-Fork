@@ -1,0 +1,35 @@
+menu_title: '<aqua>Loop animation'
+open_command: loopdemo
+size: 27
+
+animation:
+  enabled: true
+  ticks: 3
+
+loop:
+  enabled: true
+  ticks: 5
+
+items:
+  opening:
+    material: BLACK_STAINED_GLASS_PANE
+    slots: '0-8'
+    tick: 1
+  background:
+    material: GRAY_STAINED_GLASS_PANE
+    slot: 13
+  red:
+    material: RED_STAINED_GLASS_PANE
+    slot: 13
+    loop_ticks: '1,4'
+    display_name: '&cRed'
+  yellow:
+    material: YELLOW_STAINED_GLASS_PANE
+    slot: 13
+    loop_ticks: '2,5'
+    display_name: '&eYellow'
+  green:
+    material: LIME_STAINED_GLASS_PANE
+    slot: 13
+    loop_ticks: '3,6'
+    display_name: '&aGreen'

@@ -32,6 +32,8 @@ public class MenuHolder implements InventoryHolder {
     private BukkitTask updateTask = null;
     private BukkitTask refreshTask = null;
     private BukkitTask animationTask;
+    private MenuLoop loop;
+    private ItemFrameAnimator itemFrames;
     private boolean animating;
     private Inventory inventory;
     private final Map<Integer, ItemStack> virtualItems = new java.util.HashMap<>();
@@ -179,7 +181,45 @@ public class MenuHolder implements InventoryHolder {
         return this;
     }
 
+    public void startItemFrames(Menu menu) {
+        stopItemFrames();
+        itemFrames = new ItemFrameAnimator(this, menu);
+        itemFrames.start();
+    }
+
+    public void stopItemFrames() {
+        if (itemFrames != null) itemFrames.stop();
+        itemFrames = null;
+    }
+
+    void renderMenuItem(int slot, MenuItem item) {
+        if (itemFrames != null) {
+            itemFrames.show(slot, item);
+            return;
+        }
+        ItemStack stack = item == null ? null : item.getItemStack(this);
+        if (stack != null) stack = plugin.getMenuItemMarker().mark(stack);
+        setMenuItem(slot, stack);
+    }
+
+    public void startLoop(Menu menu) {
+        stopLoop();
+        loop = new MenuLoop(this, menu);
+        loop.start();
+    }
+
+    public void stopLoop() {
+        if (loop != null) loop.stop();
+        loop = null;
+    }
+
     public MenuItem getItem(int slot) {
+        MenuItem overlay = loop == null ? null : loop.getItem(slot);
+        return overlay != null ? overlay : getBaseItem(slot);
+    }
+
+    MenuItem getBaseItem(int slot) {
+        if (activeItems == null) return null;
         for (MenuItem item : activeItems) {
             if (item.options().slot() == slot) {
                 return item;
@@ -280,7 +320,7 @@ public class MenuHolder implements InventoryHolder {
                 }
                 active.addAll(persistent.values());
             }
-            if (active.isEmpty()) {
+            if (active.isEmpty() && !menu.hasLoop()) {
                 Menu.closeMenu(plugin, getViewer(), true);
             }
 
@@ -312,6 +352,8 @@ public class MenuHolder implements InventoryHolder {
                 }
 
                 setActiveItems(active);
+                if (loop != null) loop.reapply();
+                if (itemFrames != null) itemFrames.reapply();
 
                 if (update && updateTask == null) {
                     startUpdatePlaceholdersTask();
@@ -385,6 +427,8 @@ public class MenuHolder implements InventoryHolder {
                 for (MenuItem item : items) {
 
                     if (item.options().updatePlaceholders()) {
+                        if (loop != null && loop.getItem(item.options().slot()) != null) continue;
+                        if (itemFrames != null && item.frameSequence() != null) continue;
 
                         ItemStack i = getMenuItem(item.options().slot());
 

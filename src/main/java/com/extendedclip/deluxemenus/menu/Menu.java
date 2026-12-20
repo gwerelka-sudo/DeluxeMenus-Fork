@@ -32,6 +32,31 @@ public class Menu {
     private final MenuOptions options;
     private final Map<Integer, TreeMap<Integer, MenuItem>> items;
     private final List<MenuItem> animationItems;
+    private final List<LoopFrame> loopItems;
+    private final int loopTicks;
+
+    public record LoopFrame(int frame, MenuItem item) {}
+    public List<LoopFrame> loopItems() { return loopItems; }
+    public boolean hasLoop() { return loopTicks > 0 && !loopItems.isEmpty(); }
+    public int loopTicks() { return loopTicks; }
+    public boolean hasItemFrames() {
+        return !itemFrameSlots().isEmpty();
+    }
+
+    public Set<Integer> itemFrameSlots() {
+        Set<Integer> slots = new HashSet<>();
+        items.values().forEach(group -> group.values().forEach(item -> {
+            if (item.frameSequence() != null) slots.add(item.options().slot());
+        }));
+        animationItems.forEach(item -> {
+            if (item.frameSequence() != null) slots.add(item.options().slot());
+        });
+        loopItems.forEach(frame -> {
+            if (frame.item().frameSequence() != null) slots.add(frame.item().options().slot());
+        });
+        slots.removeIf(slot -> slot < 0 || slot >= options.size());
+        return slots;
+    }
 
     private record FrameSlot(int slot, int tick) {}
     // menu path starting from the plugin directory
@@ -44,12 +69,16 @@ public class Menu {
             final @NotNull MenuOptions options,
             final @NotNull Map<Integer, TreeMap<Integer, MenuItem>> items,
             final @NotNull List<MenuItem> animationItems,
+            final @NotNull List<LoopFrame> loopItems,
+            final int loopTicks,
             final @NotNull String path
     ) {
         this.plugin = plugin;
         this.options = options;
         this.items = items;
         this.animationItems = List.copyOf(animationItems);
+        this.loopItems = List.copyOf(loopItems);
+        this.loopTicks = loopTicks;
         this.path = path;
 
         if (this.options.registerCommands()) {
@@ -198,6 +227,8 @@ public class Menu {
         holder.stopPlaceholderUpdate();
         holder.stopRefreshTask();
         holder.stopAnimation();
+        holder.stopLoop();
+        holder.stopItemFrames();
         holder.stopHideHand();
 
         if (executeCloseActions) {
@@ -217,6 +248,8 @@ public class Menu {
     public static void closeMenuForShutdown(final @NotNull DeluxeMenus plugin, final @NotNull Player player) {
         getMenuHolder(player).ifPresent(MenuHolder::stopPlaceholderUpdate);
         getMenuHolder(player).ifPresent(MenuHolder::stopAnimation);
+        getMenuHolder(player).ifPresent(MenuHolder::stopLoop);
+        getMenuHolder(player).ifPresent(MenuHolder::stopItemFrames);
         getMenuHolder(player).ifPresent(MenuHolder::stopHideHand);
 
         player.closeInventory();
@@ -277,7 +310,7 @@ public class Menu {
     }
 
     public void openMenu(final @NotNull Player viewer, final @Nullable Map<String, String> args, final @Nullable Player placeholderPlayer) {
-        if (items == null || (items.isEmpty() && animationItems.isEmpty())) {
+        if (items == null || (items.isEmpty() && animationItems.isEmpty() && loopItems.isEmpty())) {
             return;
         }
 
@@ -338,7 +371,7 @@ public class Menu {
             }
 
             activeItems.addAll(selectAnimationItems(holder));
-            if (activeItems.isEmpty()) {
+            if (activeItems.isEmpty() && !hasLoop()) {
                 return;
             }
 
@@ -418,11 +451,15 @@ public class Menu {
 
                 if (options.animation()) {
                     MenuAnimation.start(holder, animationItems, () -> {
+                        if (hasLoop()) holder.startLoop(this);
+                        if (hasItemFrames()) holder.startItemFrames(this);
                         if (options.refresh()) holder.startRefreshTask();
                         if (updatePlaceholders) holder.startUpdatePlaceholdersTask();
                     });
-                } else if (updatePlaceholders) {
-                    holder.startUpdatePlaceholdersTask();
+                } else {
+                    if (hasLoop()) holder.startLoop(this);
+                    if (hasItemFrames()) holder.startItemFrames(this);
+                    if (updatePlaceholders) holder.startUpdatePlaceholdersTask();
                 }
       });
 

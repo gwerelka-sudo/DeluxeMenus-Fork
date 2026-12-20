@@ -9,6 +9,7 @@ import com.extendedclip.deluxemenus.hooks.ItemHook;
 import com.extendedclip.deluxemenus.menu.Menu;
 import com.extendedclip.deluxemenus.menu.MenuHolder;
 import com.extendedclip.deluxemenus.menu.MenuItem;
+import com.extendedclip.deluxemenus.menu.ItemFrameSequence;
 import com.extendedclip.deluxemenus.menu.options.CustomModelDataComponent;
 import com.extendedclip.deluxemenus.menu.options.LoreAppendMode;
 import com.extendedclip.deluxemenus.menu.options.MenuItemOptions;
@@ -572,11 +573,14 @@ public class DeluxeMenusConfig {
             builder.animationTicks(c.getInt(pre + "animation_ticks", 1));
         }
 
+        int loopTicks = c.getBoolean(pre + "loop.enabled", false)
+                ? Math.max(1, c.getInt(pre + "loop.ticks", 1)) : 0;
         List<MenuItem> animationItems = new ArrayList<>();
+        List<Menu.LoopFrame> loopItems = new ArrayList<>();
         Map<Integer, TreeMap<Integer, MenuItem>> items = loadMenuItems(c, key, mainConfig,
-                builder.build().animation(), animationItems);
+                builder.build().animation(), animationItems, loopTicks > 0, loopItems);
 
-        if (items == null || (items.isEmpty() && animationItems.isEmpty())) {
+        if (items == null || (items.isEmpty() && animationItems.isEmpty() && loopItems.isEmpty())) {
             plugin.debug(DebugLevel.HIGHEST, Level.SEVERE, "Failed to load menu items for menu: " + key, "Skipping menu: " + key);
             return;
         }
@@ -586,11 +590,11 @@ public class DeluxeMenusConfig {
         builder.enableBypassPerm(c.getBoolean(pre + "enable_open_requirements_bypass_permissions", false));
 
         // Don't need to register the menu since it's done in the constructor
-        new Menu(plugin, builder.build(), items, animationItems, path);
+        new Menu(plugin, builder.build(), items, animationItems, loopItems, loopTicks, path);
     }
 
     private Map<Integer, TreeMap<Integer, MenuItem>> loadMenuItems(FileConfiguration c, String name, boolean mainConfig,
-            boolean animationEnabled, List<MenuItem> animationItems) {
+            boolean animationEnabled, List<MenuItem> animationItems, boolean loopEnabled, List<Menu.LoopFrame> loopItems) {
         String itemsPath = "gui_menus." + name + ".items";
 
         if (!mainConfig) {
@@ -628,6 +632,9 @@ public class DeluxeMenusConfig {
             checkForDeprecatedItemOptions(c.getConfigurationSection(currentPath), name);
 
             List<Integer> itemTicks = parseItemTicks(c, currentPath, key);
+            boolean loopItem = loopEnabled && (c.contains(currentPath + "loop_tick") || c.contains(currentPath + "loop_ticks"));
+            List<Integer> loopFrames = loopItem
+                    ? parseItemTicks(c, currentPath, key, List.of("loop_tick", "loop_ticks")) : List.of();
             MenuItemOptions.MenuItemOptionsBuilder builder = MenuItemOptions.builder()
                     .material(material)
                     .itemData(c.getString(currentPath + "item_data", null))
@@ -862,11 +869,21 @@ public class DeluxeMenusConfig {
 
             for (int slot : slots) {
                 MenuItem slotItem = new MenuItem(plugin, menuItem.options().asBuilder().slot(slot).build());
+                slotItem.setFrameSequence(parseItemFrames(c, currentPath, key, slotItem));
+                if (loopItem) {
+                    for (int frame : loopFrames) {
+                        if (frame <= 10000) loopItems.add(new Menu.LoopFrame(frame, slotItem));
+                        else plugin.getLogger().warning("Loop frame exceeds 10000 for item " + key);
+                    }
+                    continue;
+                }
                 if (animationEnabled && !itemTicks.isEmpty()) {
                     for (int tick : itemTicks) {
-                        animationItems.add(new MenuItem(plugin, slotItem.options().asBuilder()
+                        MenuItem animationItem = new MenuItem(plugin, slotItem.options().asBuilder()
                                 .animation(tick, slotItem.options().stayWhileAnimation(),
-                                        slotItem.options().stayEndAnimation()).build()));
+                                        slotItem.options().stayEndAnimation()).build());
+                        animationItem.setFrameSequence(slotItem.frameSequence());
+                        animationItems.add(animationItem);
                     }
                     continue;
                 }
@@ -883,9 +900,58 @@ public class DeluxeMenusConfig {
         return menuItems;
     }
 
+    private ItemFrameSequence parseItemFrames(FileConfiguration config, String path, String name, MenuItem base) {
+        if (!config.isConfigurationSection(path + "frames")) return null;
+        String framePath = path + "frames.";
+        List<Map<?, ?>> definitions = config.getMapList(framePath + "items");
+        if (definitions.isEmpty()) {
+            plugin.getLogger().warning("Item frames are empty for " + name);
+            return null;
+        }
+        ItemFrameSequence.Mode mode;
+        try {
+            mode = ItemFrameSequence.Mode.valueOf(config.getString(framePath + "mode", "forward").toUpperCase(Locale.ROOT));
+        } catch (IllegalArgumentException exception) {
+            plugin.getLogger().warning("Invalid frame mode for " + name + "; using forward");
+            mode = ItemFrameSequence.Mode.FORWARD;
+        }
+        List<MenuItem> frames = new ArrayList<>();
+        for (Map<?, ?> definition : definitions) {
+            org.bukkit.configuration.MemoryConfiguration frameConfig = new org.bukkit.configuration.MemoryConfiguration();
+            frameConfig.createSection("frame", definition);
+            String prefix = "frame.";
+            MenuItemOptions.MenuItemOptionsBuilder frame = base.options().asBuilder();
+            if (frameConfig.contains(prefix + "material")) {
+                String material = frameConfig.getString(prefix + "material", "");
+                if (!isValidMaterial(material.toLowerCase(Locale.ROOT))) {
+                    plugin.getLogger().warning("Invalid frame material for " + name + ": " + material);
+                    continue;
+                }
+                frame.material(material);
+            }
+            if (frameConfig.contains(prefix + "display_name")) frame.displayName(frameConfig.getString(prefix + "display_name"));
+            if (frameConfig.contains(prefix + "lore")) frame.lore(frameConfig.getStringList(prefix + "lore")).hasLore(true);
+            if (frameConfig.contains(prefix + "amount")) frame.amount(frameConfig.getInt(prefix + "amount", 1));
+            if (frameConfig.contains(prefix + "model_data")) frame.customModelData(frameConfig.getString(prefix + "model_data"));
+            if (frameConfig.contains(prefix + "item_model")) frame.itemModel(frameConfig.getString(prefix + "item_model"));
+            if (frameConfig.isConfigurationSection(prefix + "components")) {
+                Map<String, String> components = new java.util.LinkedHashMap<>(base.options().components());
+                components.putAll(RawComponents.read(frameConfig.getConfigurationSection(prefix + "components")));
+                frame.components(components);
+            }
+            frames.add(new MenuItem(plugin, frame.build()));
+        }
+        if (frames.isEmpty()) return null;
+        return new ItemFrameSequence(config.getInt(framePath + "ticks", 10), mode, frames);
+    }
+
     private List<Integer> parseItemTicks(FileConfiguration config, String path, String itemName) {
+        return parseItemTicks(config, path, itemName, List.of("tick", "ticks"));
+    }
+
+    private List<Integer> parseItemTicks(FileConfiguration config, String path, String itemName, List<String> fields) {
         Set<Integer> ticks = new java.util.TreeSet<>();
-        for (String field : List.of("tick", "ticks")) {
+        for (String field : fields) {
             Object value = config.get(path + field);
             if (value == null) continue;
             List<?> parts = value instanceof List<?> list ? list : List.of(value);
