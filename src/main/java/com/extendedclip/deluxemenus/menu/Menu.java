@@ -229,6 +229,7 @@ public class Menu {
         holder.stopAnimation();
         holder.stopLoop();
         holder.stopItemFrames();
+        holder.stopVirtualInventory();
         holder.stopHideHand();
 
         if (executeCloseActions) {
@@ -250,6 +251,7 @@ public class Menu {
         getMenuHolder(player).ifPresent(MenuHolder::stopAnimation);
         getMenuHolder(player).ifPresent(MenuHolder::stopLoop);
         getMenuHolder(player).ifPresent(MenuHolder::stopItemFrames);
+        getMenuHolder(player).ifPresent(MenuHolder::stopVirtualInventory);
         getMenuHolder(player).ifPresent(MenuHolder::stopHideHand);
 
         player.closeInventory();

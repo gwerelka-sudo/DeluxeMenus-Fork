@@ -68,7 +68,7 @@ public final class RawComponents {
                             .findFirst().ifPresent(item::unsetData);
                     return;
                 }
-                String value = holder.setPlaceholdersAndArguments(raw);
+                String value = holder == null ? raw : holder.setPlaceholdersAndArguments(raw);
                 ItemStack parsed = Bukkit.getItemFactory().createItemStack("minecraft:stone[" + id + "=" + value + "]");
                 DataComponentType type = parsed.getDataTypes().stream()
                         .filter(t -> t.getKey().toString().equals(id)).findFirst()

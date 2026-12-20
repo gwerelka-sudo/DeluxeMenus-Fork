@@ -102,9 +102,8 @@ public class DeluxeMenusConfig {
     private final String separator = File.separator;
     private final File menuDirectory;
     private final DeluxeMenus plugin;
-    private final List<String> exampleMenus = Arrays.asList("basics_menu", "advanced_menu", "requirements_menu"
-            // more example menus here
-    );
+    private final List<String> exampleMenus = List.of(
+            "basics_menu", "advanced_menu", "requirements_menu", "actions_menu", "deluxeplus_showcase");
 
     public DeluxeMenusConfig(@NotNull final DeluxeMenus plugin) {
         VALID_MATERIAL_PREFIXES.addAll(plugin.getItemHooks().values().stream().map(ItemHook::getPrefix).collect(Collectors.toList()));
@@ -191,13 +190,10 @@ public class DeluxeMenusConfig {
     private void createMenuExamples(FileConfiguration c) {
         for (String name : exampleMenus) {
             File menuFile = new File(menuDirectory.getPath(), name + ".yml");
-            try {
-                menuFile.createNewFile();
-            } catch (IOException e) {
-                plugin.printStacktrace("Failed to create example menus!", e);
+            // Keep any existing local example when a configuration is recreated.
+            if (!menuFile.exists() && !saveResourceToFile(name + ".yml", menuFile)) {
                 continue;
             }
-            saveResourceToFile(name + ".yml", menuFile);
             c.set("gui_menus." + name + ".file", menuFile.getName());
         }
         plugin.saveConfig();
@@ -205,14 +201,13 @@ public class DeluxeMenusConfig {
     }
 
     private boolean saveResourceToFile(String resource, File file) {
-        try {
-            InputStream is = plugin.getResource(resource);
-            byte[] buffer = new byte[is.available()];
-            is.read(buffer);
-            OutputStream os = new FileOutputStream(file);
-            os.write(buffer);
+        try (InputStream is = plugin.getResource(resource)) {
+            if (is == null) throw new IOException("Missing bundled resource " + resource);
+            try (OutputStream os = new FileOutputStream(file)) {
+                is.transferTo(os);
+            }
             return true;
-        } catch (NullPointerException | IOException ex) {
+        } catch (IOException ex) {
             plugin.printStacktrace("Failed to update file: " + resource, ex);
             plugin.debug(DebugLevel.HIGHEST, Level.SEVERE, "Failed to save default settings for:" + file.getName() + " from resource:" + resource);
         }
@@ -1378,7 +1373,7 @@ public class DeluxeMenusConfig {
                             continue;
                         }
 
-                        final ClickActionTask actionTask = new ClickActionTask(plugin, holder.getViewer().getUniqueId(), action.getType(), action.getExecutable(), holder.getTypedArgs(), holder.parsePlaceholdersInArguments(), holder.parsePlaceholdersAfterArguments(), holder, holder.getActionSlot());
+                        final ClickActionTask actionTask = new ClickActionTask(plugin, holder.getViewer().getUniqueId(), action.getType(), action.getExecutable(), holder.getTypedArgs(), holder.parsePlaceholdersInArguments(), holder.parsePlaceholdersAfterArguments());
 
                         if (action.hasDelay()) {
                             actionTask.runTaskLater(plugin, action.getDelay(holder));

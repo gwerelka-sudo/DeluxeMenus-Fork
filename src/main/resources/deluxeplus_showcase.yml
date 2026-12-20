@@ -1,0 +1,246 @@
+# DeluxeMenus+ feature showcase
+# Bundled as a default menu on a fresh installation.
+# For an existing installation, copy to plugins/DeluxeMenus/gui_menus/
+# and register under gui_menus in config.yml:
+#   deluxeplus_showcase:
+#     file: 'deluxeplus_showcase.yml'
+# Run /dm reload after copying.
+# Open with /deluxeplusdemo. This demo uses size 90 and hides real inventory items.
+# Default color aliases come from colors.yml next to config.yml.
+# To try a custom alias, add '<#55aaff>': '[Sky]' under colors in colors.yml,
+# run /dm reload, then use [Sky] in any name or lore.
+menu_title: '<gradient:#55aaff:#55ffaa><bold>DeluxeMenus+ Showcase</bold></gradient>'
+open_command: deluxeplusdemo
+size: 90
+hide_inventory: true
+hide_hand: true
+
+animation:
+  enabled: true
+  ticks: 3
+  tick-sound: 'minecraft:block.note_block.hat'
+  end-sound: 'minecraft:ui.button.click'
+
+loop:
+  enabled: true
+  ticks: 5
+
+items:
+  # Opening frames. Normal items appear when the opening animation ends.
+  opening_top:
+    material: CYAN_STAINED_GLASS_PANE
+    slots: '0-8'
+    tick: 1
+    stay_while_animation: true
+    stay_end_animation: false
+  opening_middle:
+    material: BLUE_STAINED_GLASS_PANE
+    slots: '9-17'
+    ticks: '2,4'
+    stay_while_animation: false
+    stay_end_animation: false
+  opening_bottom:
+    material: LIME_STAINED_GLASS_PANE
+    slots: '18-26'
+    tick: 3
+    stay_end_animation: false
+
+  persistent_opening:
+    material: LIME_STAINED_GLASS_PANE
+    slot: 27
+    tick: 2
+    stay_while_animation: true
+    stay_end_animation: true
+    display_name: '&aOpening complete'
+
+  border:
+    material: BLACK_STAINED_GLASS_PANE
+    slots: '0-8,45-53'
+    display_name: ' '
+
+  formatting:
+    material: BOOK
+    slot: 10
+    display_name: '[bd]<aqua>Formatting</aqua></bold>'
+    lore:
+      - '[gr]Gradient</gradient> and &elegacy colors'
+      - '[i]Italic</italic> and [font]custom font</font>'
+      - '[r]Red alias &7and <#55aaff>hex colors</#55aaff>'
+      - '&7Viewer: %player_name%'
+    update: true
+
+  titles:
+    material: PAPER
+    slot: 11
+    display_name: '<gold>Titles and action bar</gold>'
+    lore:
+      - '&7Click to display a title and subtitle.'
+    click_commands:
+      - '[title] <gold>Welcome, %player_name%!</gold> 4'
+      - '[subtitle] &aDeluxeMenus+ showcase 4'
+      - '[actionbar] <gradient:red:blue>Ready!</gradient> 3'
+      - '[sound] minecraft:ui.button.click 1 1'
+
+  particles:
+    material: BLAZE_POWDER
+    slot: 12
+    display_name: '<gold>Particles</gold>'
+    lore:
+      - '&7Left click for private particles.'
+      - '&7Right click for nearby players.'
+    left_click_commands:
+      - '[particle] flame 0.3,0.5,0.3 20'
+      - '[particle] dust 0.2 15 #ff0000 2.0'
+      - '[particle] dust_color_transition 0.2 15 #ff0000 #0000ff 1.5'
+    right_click_commands:
+      - '[particleworld] heart 0.5 10'
+      - '[particleworld] block 0.3 12 stone'
+
+  framed_reward:
+    material: DIAMOND
+    slot: 13
+    display_name: '<gold>Reward frames</gold>'
+    lore:
+      - '&7The material and name change.'
+      - '&7Clicks and requirements stay shared.'
+    frames:
+      ticks: 10
+      mode: ping_pong
+      items:
+        - material: DIAMOND
+          display_name: '&bDiamond'
+        - material: EMERALD
+          display_name: '&aEmerald'
+        - material: GOLD_INGOT
+          display_name: '&6Gold'
+    click_commands:
+      - '[message] &6&lDeluxe&r&eMenus &fReward selected.'
+
+  enchant_demo:
+    material: DIAMOND_SWORD
+    slot: 14
+    display_name: '<aqua>Enchant action</aqua>'
+    lore:
+      - '&7Hold an item and click to apply Sharpness 10.'
+    click_commands:
+      - '[enchant] minecraft:sharpness 10'
+      - '[message] &6&lDeluxe&r&eMenus &fMain-hand enchant action sent.'
+
+  component_demo:
+    material: ELYTRA
+    slot: 15
+    display_name: '<light_purple>Components</light_purple>'
+    components:
+      glider: []
+      custom_model_data:
+        floats: [123.0]
+        flags: [true]
+        strings: ['showcase']
+        colors: [16711935]
+      enchantment_glint_override: true
+      custom_data: '{showcase:1}'
+    lore:
+      - '&7Left click removes glider from your held item.'
+      - '&7Right click adds glider to your held item.'
+    left_click_commands:
+      - '[component] !minecraft:glider'
+    right_click_commands:
+      - '[component] minecraft:glider {}'
+
+  creator:
+    material: CRAFTING_TABLE
+    slot: 16
+    display_name: '<green>Open Creator</green>'
+    lore:
+      - '&7Requires deluxemenus.creator.'
+    click_requirement:
+      requirements:
+        permission:
+          type: has permission
+          permission: deluxemenus.creator
+      deny_commands:
+        - '[message] &6&lDeluxe&r&eMenus &cCreator permission required.'
+    click_commands:
+      - '[player] dm creator chest 4'
+
+  # Loop frames share slot 22. Frame numbers are separate from server ticks.
+  loop_red:
+    material: RED_STAINED_GLASS_PANE
+    slot: 22
+    loop_tick: 1
+    loop_ticks: '4,7'
+    display_name: '&cRed'
+  loop_yellow:
+    material: YELLOW_STAINED_GLASS_PANE
+    slot: 22
+    loop_ticks: '2,5,8'
+    display_name: '&eYellow'
+  loop_green:
+    material: LIME_STAINED_GLASS_PANE
+    slot: 22
+    loop_ticks: '3,6,9'
+    display_name: '&aGreen'
+  loop_fallback:
+    material: GRAY_STAINED_GLASS_PANE
+    slot: 22
+    display_name: '&7Loop fallback'
+
+  forward_frames:
+    material: CLOCK
+    slot: 28
+    display_name: '&eForward frames'
+    frames:
+      ticks: 8
+      mode: forward
+      items:
+        - material: SUNFLOWER
+        - material: CLOCK
+        - material: ENDER_PEARL
+
+  random_frames:
+    material: AMETHYST_SHARD
+    slot: 30
+    display_name: '&dRandom frames'
+    frames:
+      ticks: 12
+      mode: random
+      items:
+        - material: AMETHYST_SHARD
+        - material: EMERALD
+        - material: LAPIS_LAZULI
+
+  # A visible example of a permission-based item.
+  restricted:
+    material: GOLD_INGOT
+    slot: 32
+    display_name: '&6Creator access'
+    view_requirement:
+      requirements:
+        permission:
+          type: has permission
+          permission: deluxemenus.creator
+  restricted_fallback:
+    material: IRON_INGOT
+    slot: 32
+    priority: 2
+    display_name: '&7Creator access unavailable'
+
+  # Slots 54-80 are the player's main inventory area in a size-90 menu.
+  # Slots 81-89 are the hotbar; hide_hand hides the selected hotbar slot.
+  lower_button:
+    material: COMPASS
+    slot: 58
+    display_name: '<aqua>Lower inventory button</aqua>'
+    lore:
+      - '&7This slot supports normal clicks.'
+    click_commands:
+      - '[message] &6&lDeluxe&r&eMenus &fLower slot clicked.'
+  close:
+    material: BARRIER
+    slot: 76
+    display_name: '&cClose menu'
+    click_commands:
+      - '[close]'
+
+# The Creator can export an items block including item_data for complex items.
+# Use /dm creator chest 4, close it, then click [COPY] in chat.

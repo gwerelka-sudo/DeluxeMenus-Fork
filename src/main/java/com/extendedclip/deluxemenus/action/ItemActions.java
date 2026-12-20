@@ -6,6 +6,7 @@ import com.extendedclip.deluxemenus.utils.RawComponents;
 import com.extendedclip.deluxemenus.utils.RegistryUtils;
 import org.bukkit.Registry;
 import org.bukkit.enchantments.Enchantment;
+import org.bukkit.entity.Player;
 import org.bukkit.inventory.ItemStack;
 import org.bukkit.inventory.meta.ItemMeta;
 
@@ -14,9 +15,9 @@ import java.util.Map;
 final class ItemActions {
     private ItemActions() {}
 
-    static void apply(DeluxeMenus plugin, MenuHolder holder, int slot, ActionType type, String input) {
-        ItemStack original = holder.getMenuItem(slot);
-        if (original == null || original.getType().isAir()) return;
+    static void apply(DeluxeMenus plugin, Player player, MenuHolder holder, ActionType type, String input) {
+        ItemStack original = player.getInventory().getItemInMainHand();
+        if (original.getType().isAir()) return;
         ItemStack item = original.clone();
         try {
             if (type == ActionType.ENCHANT) {
@@ -27,6 +28,7 @@ final class ItemActions {
                 int level = Integer.parseInt(parts[1]);
                 if (level < 1) throw new IllegalArgumentException("Level must be positive");
                 ItemMeta meta = item.getItemMeta();
+                if (meta == null) return;
                 meta.addEnchant(enchantment, level, true);
                 item.setItemMeta(meta);
             } else {
@@ -35,7 +37,8 @@ final class ItemActions {
                     throw new IllegalArgumentException("Expected component and SNBT value, or !component");
                 RawComponents.apply(item, Map.of(parts[0], parts.length == 2 ? parts[1] : ""), holder, plugin);
             }
-            holder.setMenuItem(slot, item);
+            player.getInventory().setItemInMainHand(item);
+            if (holder != null) holder.resyncVirtualInventory();
         } catch (RuntimeException exception) {
             plugin.getLogger().warning("Invalid " + type.getIdentifier() + " action: " + exception.getMessage());
         }

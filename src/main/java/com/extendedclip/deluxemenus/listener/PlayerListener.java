@@ -157,43 +157,43 @@ public class PlayerListener extends Listener {
             this.shiftCache.put(player.getUniqueId(), System.currentTimeMillis());
         }
 
-        holder.setActionSlot(slot);
-        try {
-            if (handleClick(player, holder, item.options().clickHandler(), item.options().clickRequirements())) {
+        if (handleClick(player, holder, item.options().clickHandler(), item.options().clickRequirements())) {
+            return;
+        }
+
+        if (event.isShiftClick() && event.isLeftClick()) {
+            if (handleClick(player, holder, item.options().shiftLeftClickHandler(), item.options().shiftLeftClickRequirements())) {
                 return;
             }
-
-            if (event.isShiftClick() && event.isLeftClick()) {
-                if (handleClick(player, holder, item.options().shiftLeftClickHandler(), item.options().shiftLeftClickRequirements())) {
-                    return;
-                }
-            }
-
-            if (event.isShiftClick() && event.isRightClick()) {
-                if (handleClick(player, holder, item.options().shiftRightClickHandler(), item.options().shiftRightClickRequirements())) {
-                    return;
-                }
-            }
-
-            if (event.getClick() == ClickType.LEFT) {
-                if (handleClick(player, holder, item.options().leftClickHandler(), item.options().leftClickRequirements())) {
-                    return;
-                }
-            }
-
-            if (event.getClick() == ClickType.RIGHT) {
-                if (handleClick(player, holder, item.options().rightClickHandler(), item.options().rightClickRequirements())) {
-                    return;
-                }
-            }
-
-            if (event.getClick() == ClickType.MIDDLE) {
-                if (handleClick(player, holder, item.options().middleClickHandler(), item.options().middleClickRequirements())) {
-                }
-            }
-        } finally {
-            holder.setActionSlot(-1);
         }
+
+        if (event.isShiftClick() && event.isRightClick()) {
+            if (handleClick(player, holder, item.options().shiftRightClickHandler(), item.options().shiftRightClickRequirements())) {
+                return;
+            }
+        }
+
+        if (event.getClick() == ClickType.LEFT) {
+            if (handleClick(player, holder, item.options().leftClickHandler(), item.options().leftClickRequirements())) {
+                return;
+            }
+        }
+
+        if (event.getClick() == ClickType.RIGHT) {
+            if (handleClick(player, holder, item.options().rightClickHandler(), item.options().rightClickRequirements())) {
+                return;
+            }
+        }
+
+        if (event.getClick() == ClickType.MIDDLE) {
+            if (handleClick(player, holder, item.options().middleClickHandler(), item.options().middleClickRequirements())) {
+            }
+        }
+    }
+
+    @EventHandler(priority = EventPriority.MONITOR, ignoreCancelled = true)
+    public void onHeldSlotChange(org.bukkit.event.player.PlayerItemHeldEvent event) {
+        Menu.getMenuHolder(event.getPlayer()).ifPresent(holder -> holder.updateHiddenHotbar(event.getNewSlot()));
     }
 
     @EventHandler(priority = EventPriority.HIGHEST)

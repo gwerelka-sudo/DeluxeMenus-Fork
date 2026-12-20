@@ -1,9 +1,28 @@
 # DeluxeMenus+
 
-[English documentation](README-EN.md) · [Документация на русском](README-RU.md)
+[English documentation](README-EN.md) В· [Р”РѕРєСѓРјРµРЅС‚Р°С†РёСЏ РЅР° СЂСѓСЃСЃРєРѕРј](README-RU.md)
 
 A local fork of DeluxeMenus. This page covers the additions and fixes in
 DeluxeMenus+.
+
+## First startup
+
+A fresh installation creates and registers five example menus in
+`plugins/DeluxeMenus/gui_menus/`.
+
+| Menu | Open command |
+| --- | --- |
+| Basics | `/basicsmenu` |
+| Advanced | `/advancedmenu` |
+| Requirements | `/requirementsmenu` |
+| Actions | `/actionsmenu` |
+| DeluxeMenus+ showcase | `/deluxeplusdemo` |
+
+The tutorial menus may require `deluxemenus.admin`. The showcase includes
+opening animations, loops, item frames, components, particles and inventory
+options. Existing configurations are left unchanged on upgrade. To add the
+showcase manually, copy `deluxeplus_showcase.yml` from `examples/` into
+`gui_menus/` and register its file under `gui_menus` in `config.yml`.
 
 ## Color aliases
 
@@ -111,7 +130,7 @@ Place items in the GUI and close it. Click `[COPY]` in chat to copy the
 nearby. The `item_data` field stores the item in Base64, including its name,
 enchantments, and components.
 
-Creator messages use the English `DeluxeMenus+ »` prefix. Tab completion
+Creator messages use the English `DeluxeMenus+ В»` prefix. Tab completion
 suggests GUI types and chest row counts.
 
 ## Display and item actions
@@ -134,11 +153,12 @@ subtitles default to three seconds. A subtitle reuses the most recent active
 title sent by these actions, or displays with a blank title. An action bar
 without a duration is sent once.
 
-Enchant and component actions modify the clicked menu item in the current
-view. They require a click context and the original menu to remain open.
-They do not change the YAML or the player's inventory. Refreshing or reopening
-the menu can rebuild the item from its configuration. Enchant levels may exceed
-the normal enchantment maximum; the server's data format still applies.
+Enchant and component actions modify the actual item in the player's main
+hand, including when the hand is hidden by the menu. They work in action lists
+without a click context. An empty hand is left unchanged. The entire held stack
+is modified. Menu icon components remain configured separately under
+`components`. Enchant levels may exceed the normal enchantment maximum;
+the server's data format still applies.
 
 For a component value, use the SNBT syntax accepted by your server version.
 Prefix the component ID with `!` to remove it. Quote the full YAML action when

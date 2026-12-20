@@ -17,6 +17,7 @@ final class MenuLoop implements Runnable {
     private final Map<Integer, Map<Integer, TreeMap<Integer, MenuItem>>> frames = new HashMap<>();
     private Map<Integer, MenuItem> visible = new HashMap<>();
     private int frame;
+    private int firstFrame = Integer.MAX_VALUE;
     private int lastFrame;
     private BukkitTask task;
 
@@ -30,6 +31,7 @@ final class MenuLoop implements Runnable {
             frames.computeIfAbsent(entry.frame(), ignored -> new HashMap<>())
                     .computeIfAbsent(slot, ignored -> new TreeMap<>())
                     .put(item.options().priority(), item);
+            firstFrame = Math.min(firstFrame, entry.frame());
             lastFrame = Math.max(lastFrame, entry.frame());
         }
     }
@@ -56,7 +58,8 @@ final class MenuLoop implements Runnable {
             stop();
             return;
         }
-        frame = frame == lastFrame ? 1 : frame + 1;
+        // Start and wrap at the first configured frame, even when it is numbered above 1.
+        frame = frame == 0 || frame >= lastFrame ? firstFrame : frame + 1;
         Map<Integer, MenuItem> next = new HashMap<>();
         Map<Integer, TreeMap<Integer, MenuItem>> groups = frames.get(frame);
         if (groups != null) {

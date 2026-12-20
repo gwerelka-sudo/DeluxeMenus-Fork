@@ -38,19 +38,17 @@ public class MenuHolder implements InventoryHolder {
     private Inventory inventory;
     private final Map<Integer, ItemStack> virtualItems = new java.util.HashMap<>();
     private boolean virtualActive;
+    private com.extendedclip.deluxemenus.utils.VirtualInventoryGuard inventoryGuard;
+    private boolean virtualResyncPending;
     private BukkitTask handTask;
     private int hiddenHotbar = -1;
-    private int actionSlot = -1;
-
-    public int getActionSlot() { return actionSlot; }
-    public void setActionSlot(int slot) { actionSlot = slot; }
-
     public void setMenuItem(int slot, ItemStack item) {
         if (slot < inventory.getSize()) {
             inventory.setItem(slot, item);
         } else {
             if (item == null) virtualItems.remove(slot); else virtualItems.put(slot, item);
-            if (virtualActive && slot != inventory.getSize() + 27 + hiddenHotbar)
+            if (inventoryGuard != null) inventoryGuard.setSlot(slot, item);
+            if (virtualActive)
                 com.extendedclip.deluxemenus.utils.VirtualSlots.send(viewer, slot, item);
         }
     }
@@ -65,10 +63,21 @@ public class MenuHolder implements InventoryHolder {
     }
 
     public void enableVirtualInventory() {
-        if (getMenu().map(Menu::options).map(MenuOptions::hideHand).orElse(false)) {
-            handTask = Bukkit.getScheduler().runTaskTimer(plugin, this::hideHand, 1L, 5L);
+        boolean hideHand = getMenu().map(Menu::options).map(MenuOptions::hideHand).orElse(false);
+        boolean hideInventory = getMenu().map(Menu::options).map(MenuOptions::hideInventory).orElse(false);
+        if (!hideHand && !hideInventory) return;
+        try {
+            inventoryGuard = com.extendedclip.deluxemenus.utils.VirtualInventoryGuard.install(
+                    plugin, viewer, inventory.getSize(), hideInventory,
+                    hideHand ? viewer.getInventory().getHeldItemSlot() : -1, virtualItems);
+        } catch (ReflectiveOperationException | RuntimeException exception) {
+            plugin.getLogger().warning("Inventory packet protection unavailable; using slot resynchronization: " + exception);
         }
-        if (!getMenu().map(Menu::options).map(MenuOptions::hideInventory).orElse(false)) return;
+        if (hideHand) {
+            hideHand();
+            handTask = Bukkit.getScheduler().runTaskTimer(plugin, (Runnable) this::hideHand, 5L, 5L);
+        }
+        if (!hideInventory) return;
         virtualActive = true;
         int top = inventory.getSize();
         for (int slot = top; slot < top + 36; slot++) {
@@ -77,14 +86,15 @@ public class MenuHolder implements InventoryHolder {
     }
 
     public void resyncVirtualInventory() {
+        if (virtualResyncPending) return;
+        virtualResyncPending = true;
         Bukkit.getScheduler().runTask(plugin, () -> {
+            virtualResyncPending = false;
             if (!viewer.isOnline() || viewer.getOpenInventory().getTopInventory().getHolder() != this) return;
             if (virtualActive) {
                 int top = inventory.getSize();
                 for (int slot = top; slot < top + 36; slot++) {
-                    ItemStack item = slot == top + 27 + hiddenHotbar && hiddenHotbar >= 0
-                            ? null : virtualItems.get(slot);
-                    com.extendedclip.deluxemenus.utils.VirtualSlots.send(viewer, slot, item);
+                    com.extendedclip.deluxemenus.utils.VirtualSlots.send(viewer, slot, virtualItems.get(slot));
                 }
             }
             if (handTask != null) hideHand();
@@ -92,7 +102,15 @@ public class MenuHolder implements InventoryHolder {
     }
 
     private void hideHand() {
-        int selected = viewer.getInventory().getHeldItemSlot();
+        hideHand(viewer.getInventory().getHeldItemSlot());
+    }
+
+    public void updateHiddenHotbar(int selected) {
+        if (handTask != null) hideHand(selected);
+    }
+
+    private void hideHand(int selected) {
+        if (inventoryGuard != null) inventoryGuard.hideHotbar(selected);
         int top = inventory.getSize();
         boolean hiddenInventory = getMenu().map(Menu::options).map(MenuOptions::hideInventory).orElse(false);
         if (hiddenHotbar >= 0 && hiddenHotbar != selected) {
@@ -101,11 +119,20 @@ public class MenuHolder implements InventoryHolder {
             com.extendedclip.deluxemenus.utils.VirtualSlots.send(viewer, raw, previous);
         }
         hiddenHotbar = selected;
-        com.extendedclip.deluxemenus.utils.VirtualSlots.send(viewer, top + 27 + selected, null);
+        int selectedRawSlot = top + 27 + selected;
+        // A virtual menu icon must remain visible even in the selected hotbar slot.
+        com.extendedclip.deluxemenus.utils.VirtualSlots.send(viewer, selectedRawSlot,
+                hiddenInventory ? virtualItems.get(selectedRawSlot) : null);
         for (Player observer : viewer.getWorld().getPlayers()) {
             if (observer != viewer) observer.sendEquipmentChange(viewer, org.bukkit.inventory.EquipmentSlot.HAND,
                     new ItemStack(org.bukkit.Material.AIR));
         }
+    }
+
+    public void stopVirtualInventory() {
+        if (inventoryGuard != null) inventoryGuard.close();
+        inventoryGuard = null;
+        virtualActive = false;
     }
 
     public void stopHideHand() {
