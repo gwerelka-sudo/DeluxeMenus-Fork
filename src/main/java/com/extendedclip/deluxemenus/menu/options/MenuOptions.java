@@ -15,6 +15,8 @@ public class MenuOptions {
     private final String title;
     private final InventoryType type;
     private final int size;
+    private final boolean hideInventory;
+    private final boolean hideHand;
     private final int updateInterval;
     private final int refreshInterval;
     private final boolean refresh;
@@ -41,6 +43,8 @@ public class MenuOptions {
         this.title = builder.title;
         this.type = builder.type;
         this.size = builder.size;
+        this.hideInventory = builder.hideInventory || builder.size == 90;
+        this.hideHand = builder.hideHand;
         this.updateInterval = builder.updateInterval;
         this.refreshInterval = builder.refreshInterval;
         this.refresh = builder.refresh;
@@ -82,6 +86,10 @@ public class MenuOptions {
     public int size() {
         return this.size;
     }
+
+    public boolean hideInventory() { return hideInventory; }
+    public boolean hideHand() { return hideHand; }
+    public int chestSize() { return size == 90 ? 54 : size; }
 
     public int updateInterval() {
         return this.updateInterval;
@@ -154,6 +162,8 @@ public class MenuOptions {
         return MenuOptions.builder(this.name, this.title)
                 .type(this.type)
                 .size(this.size)
+                .hideInventory(this.hideInventory)
+                .hideHand(this.hideHand)
                 .updateInterval(this.updateInterval)
                 .refreshInterval(this.refreshInterval)
                 .refresh(this.refresh)
@@ -179,6 +189,8 @@ public class MenuOptions {
         private String title;
         private InventoryType type = InventoryType.CHEST;
         private int size = 9;
+        private boolean hideInventory;
+        private boolean hideHand;
         private int updateInterval = 10;
         private int refreshInterval = 10;
         private boolean refresh;
@@ -222,6 +234,16 @@ public class MenuOptions {
 
         public MenuOptionsBuilder size(final int size) {
             this.size = size;
+            return this;
+        }
+
+        public MenuOptionsBuilder hideInventory(boolean value) {
+            this.hideInventory = value;
+            return this;
+        }
+
+        public MenuOptionsBuilder hideHand(boolean value) {
+            this.hideHand = value;
             return this;
         }
 

@@ -198,6 +198,7 @@ public class Menu {
         holder.stopPlaceholderUpdate();
         holder.stopRefreshTask();
         holder.stopAnimation();
+        holder.stopHideHand();
 
         if (executeCloseActions) {
             holder.getMenu().map(Menu::options).map(MenuOptions::closeHandler).flatMap(h -> h).ifPresent(h -> h.onClick(holder));
@@ -216,6 +217,7 @@ public class Menu {
     public static void closeMenuForShutdown(final @NotNull DeluxeMenus plugin, final @NotNull Player player) {
         getMenuHolder(player).ifPresent(MenuHolder::stopPlaceholderUpdate);
         getMenuHolder(player).ifPresent(MenuHolder::stopAnimation);
+        getMenuHolder(player).ifPresent(MenuHolder::stopHideHand);
 
         player.closeInventory();
         cleanInventory(plugin, player);
@@ -352,7 +354,7 @@ public class Menu {
             if (this.options.type() != InventoryType.CHEST) {
                 inventory = Bukkit.createInventory(holder, this.options.type(), title);
             } else {
-                inventory = Bukkit.createInventory(holder, this.options.size(), title);
+                inventory = Bukkit.createInventory(holder, this.options.chestSize(), title);
             }
 
             holder.setInventory(inventory);
@@ -389,7 +391,7 @@ public class Menu {
                 if (options.animation()) {
                     animationItems.put(item, iStack);
                 } else {
-                    inventory.setItem(item.options().slot(), iStack);
+                    holder.setMenuItem(item.options().slot(), iStack);
                 }
             }
 
@@ -406,6 +408,13 @@ public class Menu {
 
                 viewer.openInventory(inventory);
                 menuHolders.add(holder);
+                try {
+                    holder.enableVirtualInventory();
+                } catch (IllegalStateException exception) {
+                    plugin.getLogger().warning(exception.getMessage());
+                    closeMenu(plugin, viewer, true);
+                    return;
+                }
 
                 if (options.animation()) {
                     MenuAnimation.start(holder, animationItems, () -> {

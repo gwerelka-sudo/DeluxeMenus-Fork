@@ -36,7 +36,7 @@ public final class MenuAnimation {
                 .forEach(item -> normalSlots.add(item.options().slot()));
         finalItems.removeIf(item -> item.options().tick() > 0 && normalSlots.contains(item.options().slot()));
         if (frames.isEmpty()) {
-            items.forEach((item, stack) -> holder.getInventory().setItem(item.options().slot(), stack));
+            items.forEach((item, stack) -> holder.setMenuItem(item.options().slot(), stack));
             playEnd.run();
             onFinished.run();
             return;
@@ -59,12 +59,12 @@ public final class MenuAnimation {
                     return;
                 }
                 if (index == ticks.size()) {
-                    holder.getInventory().clear();
+                    holder.clearMenuItems();
                     // Persistent animation items go down first. Normal menu items take precedence.
                     finalItems.stream().filter(item -> item.options().tick() > 0)
-                            .forEach(item -> holder.getInventory().setItem(item.options().slot(), items.get(item)));
+                            .forEach(item -> holder.setMenuItem(item.options().slot(), items.get(item)));
                     finalItems.stream().filter(item -> item.options().tick() == 0)
-                            .forEach(item -> holder.getInventory().setItem(item.options().slot(), items.get(item)));
+                            .forEach(item -> holder.setMenuItem(item.options().slot(), items.get(item)));
                     holder.setActiveItems(finalItems);
                     holder.stopAnimation();
                     playEnd.run();
@@ -73,14 +73,14 @@ public final class MenuAnimation {
                 }
                 visible.entrySet().removeIf(entry -> {
                     if (entry.getValue().options().stayWhileAnimation()) return false;
-                    holder.getInventory().setItem(entry.getKey(), null);
+                    holder.setMenuItem(entry.getKey(), null);
                     return true;
                 });
                 int tick = ticks.get(index);
                 if (!frames.get(tick).isEmpty()) playTick.run();
                 for (MenuItem item : frames.get(tick)) {
                     int slot = item.options().slot();
-                    holder.getInventory().setItem(slot, items.get(item));
+                    holder.setMenuItem(slot, items.get(item));
                     visible.put(slot, item);
                 }
                 index++;

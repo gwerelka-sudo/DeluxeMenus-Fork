@@ -1,0 +1,19 @@
+menu_title: '<aqua>Multi Tick'
+open_command: multitick
+size: 27
+animation:
+  enabled: true
+  ticks: 3
+  tick-sound: 'minecraft:block.note_block.hat'
+  end-sound: ''
+items:
+  pulse:
+    material: LIME_STAINED_GLASS_PANE
+    slot: 13
+    ticks: '3,5-9,11'
+    stay_while_animation: false
+    stay_end_animation: false
+  result:
+    material: DIAMOND
+    slot: 13
+    display_name: '<aqua>Complete'

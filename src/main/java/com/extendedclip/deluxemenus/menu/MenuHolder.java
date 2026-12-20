@@ -34,6 +34,89 @@ public class MenuHolder implements InventoryHolder {
     private BukkitTask animationTask;
     private boolean animating;
     private Inventory inventory;
+    private final Map<Integer, ItemStack> virtualItems = new java.util.HashMap<>();
+    private boolean virtualActive;
+    private BukkitTask handTask;
+    private int hiddenHotbar = -1;
+    private int actionSlot = -1;
+
+    public int getActionSlot() { return actionSlot; }
+    public void setActionSlot(int slot) { actionSlot = slot; }
+
+    public void setMenuItem(int slot, ItemStack item) {
+        if (slot < inventory.getSize()) {
+            inventory.setItem(slot, item);
+        } else {
+            if (item == null) virtualItems.remove(slot); else virtualItems.put(slot, item);
+            if (virtualActive && slot != inventory.getSize() + 27 + hiddenHotbar)
+                com.extendedclip.deluxemenus.utils.VirtualSlots.send(viewer, slot, item);
+        }
+    }
+
+    public ItemStack getMenuItem(int slot) {
+        return slot < inventory.getSize() ? inventory.getItem(slot) : virtualItems.get(slot);
+    }
+
+    public void clearMenuItems() {
+        inventory.clear();
+        for (int slot : new ArrayList<>(virtualItems.keySet())) setMenuItem(slot, null);
+    }
+
+    public void enableVirtualInventory() {
+        if (getMenu().map(Menu::options).map(MenuOptions::hideHand).orElse(false)) {
+            handTask = Bukkit.getScheduler().runTaskTimer(plugin, this::hideHand, 1L, 5L);
+        }
+        if (!getMenu().map(Menu::options).map(MenuOptions::hideInventory).orElse(false)) return;
+        virtualActive = true;
+        int top = inventory.getSize();
+        for (int slot = top; slot < top + 36; slot++) {
+            com.extendedclip.deluxemenus.utils.VirtualSlots.send(viewer, slot, virtualItems.get(slot));
+        }
+    }
+
+    public void resyncVirtualInventory() {
+        Bukkit.getScheduler().runTask(plugin, () -> {
+            if (!viewer.isOnline() || viewer.getOpenInventory().getTopInventory().getHolder() != this) return;
+            if (virtualActive) {
+                int top = inventory.getSize();
+                for (int slot = top; slot < top + 36; slot++) {
+                    ItemStack item = slot == top + 27 + hiddenHotbar && hiddenHotbar >= 0
+                            ? null : virtualItems.get(slot);
+                    com.extendedclip.deluxemenus.utils.VirtualSlots.send(viewer, slot, item);
+                }
+            }
+            if (handTask != null) hideHand();
+        });
+    }
+
+    private void hideHand() {
+        int selected = viewer.getInventory().getHeldItemSlot();
+        int top = inventory.getSize();
+        boolean hiddenInventory = getMenu().map(Menu::options).map(MenuOptions::hideInventory).orElse(false);
+        if (hiddenHotbar >= 0 && hiddenHotbar != selected) {
+            int raw = top + 27 + hiddenHotbar;
+            ItemStack previous = hiddenInventory ? virtualItems.get(raw) : viewer.getInventory().getItem(hiddenHotbar);
+            com.extendedclip.deluxemenus.utils.VirtualSlots.send(viewer, raw, previous);
+        }
+        hiddenHotbar = selected;
+        com.extendedclip.deluxemenus.utils.VirtualSlots.send(viewer, top + 27 + selected, null);
+        for (Player observer : viewer.getWorld().getPlayers()) {
+            if (observer != viewer) observer.sendEquipmentChange(viewer, org.bukkit.inventory.EquipmentSlot.HAND,
+                    new ItemStack(org.bukkit.Material.AIR));
+        }
+    }
+
+    public void stopHideHand() {
+        if (handTask == null) return;
+        handTask.cancel();
+        handTask = null;
+        for (Player observer : viewer.getWorld().getPlayers()) {
+            if (observer != viewer) observer.sendEquipmentChange(viewer, org.bukkit.inventory.EquipmentSlot.HAND,
+                    viewer.getInventory().getItemInMainHand());
+        }
+        hiddenHotbar = -1;
+        Bukkit.getScheduler().runTask(plugin, () -> { if (viewer.isOnline()) viewer.updateInventory(); });
+    }
     private boolean updating;
     private boolean parsePlaceholdersInArguments;
     private boolean parsePlaceholdersAfterArguments;
@@ -152,11 +235,11 @@ public class MenuHolder implements InventoryHolder {
 
             final Set<MenuItem> active = new HashSet<>();
 
-            for (int i = 0; i < getInventory().getSize(); i++) {
+            for (int i = 0; i < menu.options().size(); i++) {
                 TreeMap<Integer, MenuItem> e = menu.getMenuItems().get(i);
 
                 if (e == null) {
-                    getInventory().setItem(i, null);
+                    setMenuItem(i, null);
                     continue;
                 }
 
@@ -182,7 +265,7 @@ public class MenuHolder implements InventoryHolder {
                 }
 
                 if (!m) {
-                    getInventory().setItem(i, null);
+                    setMenuItem(i, null);
                 }
             }
 
@@ -225,7 +308,7 @@ public class MenuHolder implements InventoryHolder {
                         update = true;
                     }
 
-                    getInventory().setItem(item.options().slot(), iStack);
+                    setMenuItem(item.options().slot(), iStack);
                 }
 
                 setActiveItems(active);
@@ -303,7 +386,7 @@ public class MenuHolder implements InventoryHolder {
 
                     if (item.options().updatePlaceholders()) {
 
-                        ItemStack i = inventory.getItem(item.options().slot());
+                        ItemStack i = getMenuItem(item.options().slot());
 
                         if (i == null) {
                             continue;

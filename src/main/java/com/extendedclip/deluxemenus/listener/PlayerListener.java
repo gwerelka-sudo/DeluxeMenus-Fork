@@ -14,6 +14,7 @@ import org.bukkit.event.EventHandler;
 import org.bukkit.event.EventPriority;
 import org.bukkit.event.inventory.ClickType;
 import org.bukkit.event.inventory.InventoryClickEvent;
+import org.bukkit.event.inventory.InventoryDragEvent;
 import org.bukkit.event.inventory.InventoryCloseEvent;
 import org.bukkit.event.inventory.InventoryOpenEvent;
 import org.bukkit.event.player.PlayerCommandPreprocessEvent;
@@ -118,6 +119,9 @@ public class PlayerListener extends Listener {
 
         final MenuHolder holder = optionalHolder.get();
 
+        if (event.getView().getTopInventory().getHolder() != holder) return;
+        holder.resyncVirtualInventory();
+
         if (holder.getMenu().isEmpty()) {
             Menu.closeMenu(plugin, player, true);
         }
@@ -153,38 +157,53 @@ public class PlayerListener extends Listener {
             this.shiftCache.put(player.getUniqueId(), System.currentTimeMillis());
         }
 
-        if (handleClick(player, holder, item.options().clickHandler(), item.options().clickRequirements())) {
-            return;
-        }
-
-        if (event.isShiftClick() && event.isLeftClick()) {
-            if (handleClick(player, holder, item.options().shiftLeftClickHandler(), item.options().shiftLeftClickRequirements())) {
+        holder.setActionSlot(slot);
+        try {
+            if (handleClick(player, holder, item.options().clickHandler(), item.options().clickRequirements())) {
                 return;
             }
-        }
 
-        if (event.isShiftClick() && event.isRightClick()) {
-            if (handleClick(player, holder, item.options().shiftRightClickHandler(), item.options().shiftRightClickRequirements())) {
-                return;
+            if (event.isShiftClick() && event.isLeftClick()) {
+                if (handleClick(player, holder, item.options().shiftLeftClickHandler(), item.options().shiftLeftClickRequirements())) {
+                    return;
+                }
             }
-        }
 
-        if (event.getClick() == ClickType.LEFT) {
-            if (handleClick(player, holder, item.options().leftClickHandler(), item.options().leftClickRequirements())) {
-                return;
+            if (event.isShiftClick() && event.isRightClick()) {
+                if (handleClick(player, holder, item.options().shiftRightClickHandler(), item.options().shiftRightClickRequirements())) {
+                    return;
+                }
             }
-        }
 
-        if (event.getClick() == ClickType.RIGHT) {
-            if (handleClick(player, holder, item.options().rightClickHandler(), item.options().rightClickRequirements())) {
-                return;
+            if (event.getClick() == ClickType.LEFT) {
+                if (handleClick(player, holder, item.options().leftClickHandler(), item.options().leftClickRequirements())) {
+                    return;
+                }
             }
-        }
 
-        if (event.getClick() == ClickType.MIDDLE) {
-            if (handleClick(player, holder, item.options().middleClickHandler(), item.options().middleClickRequirements())) {
+            if (event.getClick() == ClickType.RIGHT) {
+                if (handleClick(player, holder, item.options().rightClickHandler(), item.options().rightClickRequirements())) {
+                    return;
+                }
             }
+
+            if (event.getClick() == ClickType.MIDDLE) {
+                if (handleClick(player, holder, item.options().middleClickHandler(), item.options().middleClickRequirements())) {
+                }
+            }
+        } finally {
+            holder.setActionSlot(-1);
         }
+    }
+
+    @EventHandler(priority = EventPriority.HIGHEST)
+    public void onDrag(InventoryDragEvent event) {
+        if (!(event.getWhoClicked() instanceof Player player)) return;
+        Menu.getMenuHolder(player).ifPresent(holder -> {
+            if (event.getView().getTopInventory().getHolder() != holder) return;
+            event.setCancelled(true);
+            holder.resyncVirtualInventory();
+        });
     }
 
     /**

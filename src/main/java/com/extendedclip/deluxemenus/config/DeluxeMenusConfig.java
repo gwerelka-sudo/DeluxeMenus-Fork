@@ -520,7 +520,7 @@ public class DeluxeMenusConfig {
                     size = 9;
                 }
 
-                if (size > 54) {
+                if (size > 54 && size != 90) {
                     plugin.debug(DebugLevel.HIGHEST, Level.WARNING, "Menu size for menu: " + key + " is higher than 54", "Defaulting to 54.");
                     size = 54;
                 }
@@ -536,6 +536,8 @@ public class DeluxeMenusConfig {
         }
 
         builder.size(size);
+        builder.hideInventory(c.getBoolean(pre + "hide_inventory", false));
+        builder.hideHand(c.getBoolean(pre + "hide_hand", false));
 
         if (c.contains(pre + "open_requirement")) {
             final RequirementList requirements = getRequirements(c, pre + "open_requirement");
@@ -625,10 +627,11 @@ public class DeluxeMenusConfig {
 
             checkForDeprecatedItemOptions(c.getConfigurationSection(currentPath), name);
 
+            List<Integer> itemTicks = parseItemTicks(c, currentPath, key);
             MenuItemOptions.MenuItemOptionsBuilder builder = MenuItemOptions.builder()
                     .material(material)
                     .itemData(c.getString(currentPath + "item_data", null))
-                    .animation(Math.max(0, c.getInt(currentPath + "tick", 0)),
+                    .animation(0,
                             c.getBoolean(currentPath + "stay_while_animation", false),
                             c.getBoolean(currentPath + "stay_end_animation", false))
                     .baseColor(Optional.ofNullable(c.getString(currentPath + "base_color"))
@@ -859,8 +862,12 @@ public class DeluxeMenusConfig {
 
             for (int slot : slots) {
                 MenuItem slotItem = new MenuItem(plugin, menuItem.options().asBuilder().slot(slot).build());
-                if (animationEnabled && slotItem.options().tick() > 0) {
-                    animationItems.add(slotItem);
+                if (animationEnabled && !itemTicks.isEmpty()) {
+                    for (int tick : itemTicks) {
+                        animationItems.add(new MenuItem(plugin, slotItem.options().asBuilder()
+                                .animation(tick, slotItem.options().stayWhileAnimation(),
+                                        slotItem.options().stayEndAnimation()).build()));
+                    }
                     continue;
                 }
                 TreeMap<Integer, MenuItem> slotPriorityMap;
@@ -874,6 +881,32 @@ public class DeluxeMenusConfig {
             }
         }
         return menuItems;
+    }
+
+    private List<Integer> parseItemTicks(FileConfiguration config, String path, String itemName) {
+        Set<Integer> ticks = new java.util.TreeSet<>();
+        for (String field : List.of("tick", "ticks")) {
+            Object value = config.get(path + field);
+            if (value == null) continue;
+            List<?> parts = value instanceof List<?> list ? list : List.of(value);
+            for (Object part : parts) {
+                for (String token : String.valueOf(part).split(",")) {
+                    String[] range = token.trim().split("\\s*-\\s*", -1);
+                    try {
+                        if (range.length > 2) throw new NumberFormatException();
+                        int first = Integer.parseInt(range[0].trim());
+                        int last = range.length == 2 ? Integer.parseInt(range[1].trim()) : first;
+                        if (first < 1 || last < first || (long) last - first > 10000) {
+                            throw new NumberFormatException();
+                        }
+                        for (long tick = first; tick <= last; tick++) ticks.add((int) tick);
+                    } catch (NumberFormatException exception) {
+                        plugin.getLogger().warning("Invalid animation tick '" + token + "' for item " + itemName);
+                    }
+                }
+            }
+        }
+        return new ArrayList<>(ticks);
     }
 
     private RequirementList getRequirements(FileConfiguration c, String path) {
@@ -1279,7 +1312,7 @@ public class DeluxeMenusConfig {
                             continue;
                         }
 
-                        final ClickActionTask actionTask = new ClickActionTask(plugin, holder.getViewer().getUniqueId(), action.getType(), action.getExecutable(), holder.getTypedArgs(), holder.parsePlaceholdersInArguments(), holder.parsePlaceholdersAfterArguments());
+                        final ClickActionTask actionTask = new ClickActionTask(plugin, holder.getViewer().getUniqueId(), action.getType(), action.getExecutable(), holder.getTypedArgs(), holder.parsePlaceholdersInArguments(), holder.parsePlaceholdersAfterArguments(), holder, holder.getActionSlot());
 
                         if (action.hasDelay()) {
                             actionTask.runTaskLater(plugin, action.getDelay(holder));

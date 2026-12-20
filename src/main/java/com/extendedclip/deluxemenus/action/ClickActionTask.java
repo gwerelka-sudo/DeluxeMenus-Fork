@@ -26,6 +26,16 @@ public class ClickActionTask extends BukkitRunnable {
     private final Map<String, String> arguments;
     private final boolean parsePlaceholdersInArguments;
     private final boolean parsePlaceholdersAfterArguments;
+    private MenuHolder actionHolder;
+    private int actionSlot = -1;
+
+    public ClickActionTask(DeluxeMenus plugin, UUID uuid, ActionType type, String exec,
+            Map<String, String> arguments, boolean parseIn, boolean parseAfter,
+            MenuHolder actionHolder, int actionSlot) {
+        this(plugin, uuid, type, exec, arguments, parseIn, parseAfter);
+        this.actionHolder = actionHolder;
+        this.actionSlot = actionSlot;
+    }
 
     public ClickActionTask(
             @NotNull final DeluxeMenus plugin,
@@ -123,8 +133,24 @@ public class ClickActionTask extends BukkitRunnable {
                 player.sendMessage(StringUtils.color(executable));
                 break;
 
+            case TITLE:
+            case SUBTITLE:
             case ACTION_BAR:
-                player.sendActionBar(StringUtils.color(executable));
+                ActionDisplays.show(plugin, player, actionType, executable);
+                break;
+
+            case PARTICLE:
+            case PARTICLE_WORLD:
+                ParticleActions.show(plugin, player, actionType == ActionType.PARTICLE_WORLD, executable);
+                break;
+
+            case ENCHANT:
+            case COMPONENT:
+                if (actionHolder == null || actionSlot < 0 || holder.orElse(null) != actionHolder) {
+                    plugin.getLogger().warning("Item action requires the original menu to be open.");
+                    break;
+                }
+                ItemActions.apply(plugin, actionHolder, actionSlot, actionType, executable);
                 break;
 
             case LOG:

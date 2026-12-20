@@ -1,5 +1,7 @@
 # DeluxeMenus+
 
+[English documentation](README-EN.md) · [Документация на русском](README-RU.md)
+
 A local fork of DeluxeMenus. This page covers the additions and fixes in
 DeluxeMenus+.
 
@@ -107,3 +109,57 @@ enchantments, and components.
 
 Creator messages use the English `DeluxeMenus+ »` prefix. Tab completion
 suggests GUI types and chest row counts.
+
+## Display and item actions
+
+These actions can be used in click commands and other action lists.
+
+```yaml
+click_commands:
+  - '[title] <gold>Welcome, %player_name%!</gold> 4'
+  - '[subtitle] &aYour item has been updated 4'
+  - '[actionbar] <gradient:#ff0000:#0000ff>Ready!</gradient> 3'
+  - '[enchant] minecraft:sharpness 10'
+  - '[component] minecraft:enchantment_glint_override true'
+  - '[component] !minecraft:glider'
+```
+
+Titles, subtitles and action bars support placeholders, legacy color codes and
+MiniMessage. The optional final number is the duration in seconds. Titles and
+subtitles default to three seconds. A subtitle reuses the most recent active
+title sent by these actions, or displays with a blank title. An action bar
+without a duration is sent once.
+
+Enchant and component actions modify the clicked menu item in the current
+view. They require a click context and the original menu to remain open.
+They do not change the YAML or the player's inventory. Refreshing or reopening
+the menu can rebuild the item from its configuration. Enchant levels may exceed
+the normal enchantment maximum; the server's data format still applies.
+
+For a component value, use the SNBT syntax accepted by your server version.
+Prefix the component ID with `!` to remove it. Quote the full YAML action when
+it contains special characters.
+
+
+## Particle actions
+
+```yaml
+click_commands:
+  - '[particle] flame 0.3,0.5,0.3 20'
+  - '[particle] heart 0.5 10'
+  - '[particle] dust 0.2 15 #ff0000 2.0'
+  - '[particleworld] block 0.3 12 stone'
+  - '[particle] item 0.3 10 diamond'
+  - '[particle] dust_color_transition 0.2 15 #ff0000 #0000ff 1.5'
+```
+
+The syntax is `[particle] <type> [delta] [count] [data...]`.
+Delta is one nonnegative number for all axes or three comma-separated
+values for X, Y and Z. It defaults to 0.3. Count defaults to 10.
+Particles appear one block above the player's feet. `[particle]` sends them
+only to the viewer; `[particleworld]` uses the world's normal particle range.
+
+Dust accepts a hex color and size (default red and 1). Size must be greater
+than 0 and at most 4. Dust transitions require two hex colors and accept a size.
+Block and item particles require a material. Particles requiring other data
+types may be unsupported. Invalid arguments are logged to the server console.
