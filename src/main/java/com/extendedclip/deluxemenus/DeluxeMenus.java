@@ -85,6 +85,7 @@ public class DeluxeMenus extends JavaPlugin {
         new PlayerListener(this).register();
         getServer().getPluginManager().registerEvents(new com.extendedclip.deluxemenus.creator.CreatorListener(), this);
         registerMainCommand();
+        com.extendedclip.deluxemenus.menu.command.MenuArgumentHints.register(this);
         new Expansion(this).register();
 
         setUpBungeeCordMessaging();

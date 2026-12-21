@@ -22,11 +22,16 @@ public final class MenuAnimation {
         Runnable playTick = sound(holder, tickSound);
         Runnable playEnd = sound(holder, endSound);
         TreeMap<Integer, List<MenuItem>> frames = new TreeMap<>();
+        Map<Integer, List<MenuItem>> removals = new HashMap<>();
         Set<MenuItem> finalItems = new HashSet<>();
         items.keySet().forEach(item -> {
             if (item.options().tick() > 0) {
                 frames.computeIfAbsent(item.options().tick(), ignored -> new ArrayList<>()).add(item);
-                if (item.options().stayEndAnimation()) finalItems.add(item);
+                int removeTick = item.options().removeTick();
+                if (removeTick > item.options().tick()) {
+                    removals.computeIfAbsent(removeTick, ignored -> new ArrayList<>()).add(item);
+                    frames.putIfAbsent(removeTick, new ArrayList<>());
+                } else if (item.options().stayEndAnimation()) finalItems.add(item);
             } else {
                 finalItems.add(item);
             }
@@ -72,12 +77,23 @@ public final class MenuAnimation {
                     return;
                 }
                 visible.entrySet().removeIf(entry -> {
-                    if (entry.getValue().options().stayWhileAnimation()) return false;
+                    if (entry.getValue().options().removeTick() > 0
+                            || entry.getValue().options().stayWhileAnimation()) return false;
                     holder.setMenuItem(entry.getKey(), null);
                     return true;
                 });
                 int tick = ticks.get(index);
-                if (!frames.get(tick).isEmpty()) playTick.run();
+                boolean removed = false;
+                for (MenuItem item : removals.getOrDefault(tick, List.of())) {
+                    int slot = item.options().slot();
+                    // A later frame may already have replaced this item.
+                    if (visible.get(slot) == item) {
+                        visible.remove(slot);
+                        holder.setMenuItem(slot, null);
+                        removed = true;
+                    }
+                }
+                if (removed || !frames.get(tick).isEmpty()) playTick.run();
                 for (MenuItem item : frames.get(tick)) {
                     int slot = item.options().slot();
                     holder.setMenuItem(slot, items.get(item));

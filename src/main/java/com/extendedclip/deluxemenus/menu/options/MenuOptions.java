@@ -13,6 +13,9 @@ public class MenuOptions {
 
     private final String name;
     private final String title;
+    private final List<String> titleFrames;
+    private final int titleInterval;
+    private final boolean titleAnimation;
     private final InventoryType type;
     private final int size;
     private final boolean hideInventory;
@@ -30,6 +33,7 @@ public class MenuOptions {
 
     private final List<String> commands;
     private final boolean registerCommands;
+    private final boolean argumentHints;
     private final List<String> arguments;
     private final List<RequirementList> argumentRequirements;
     private final String argumentsUsageMessage;
@@ -41,6 +45,9 @@ public class MenuOptions {
     private MenuOptions(final @NotNull MenuOptionsBuilder builder) {
         this.name = builder.name;
         this.title = builder.title;
+        this.titleFrames = List.copyOf(builder.titleFrames);
+        this.titleInterval = builder.titleInterval;
+        this.titleAnimation = builder.titleAnimation && !titleFrames.isEmpty();
         this.type = builder.type;
         this.size = builder.size;
         this.hideInventory = builder.hideInventory || builder.size == 90;
@@ -58,6 +65,7 @@ public class MenuOptions {
 
         this.commands = builder.commands;
         this.registerCommands = builder.registerCommands;
+        this.argumentHints = builder.argumentHints;
         this.arguments = builder.arguments;
         this.argumentRequirements = builder.argumentRequirements;
         this.argumentsUsageMessage = builder.argumentsUsageMessage;
@@ -78,6 +86,10 @@ public class MenuOptions {
     public @NotNull String title() {
         return this.title;
     }
+
+    public List<String> titleFrames() { return titleFrames; }
+    public int titleInterval() { return titleInterval; }
+    public boolean titleAnimation() { return titleAnimation; }
 
     public @NotNull InventoryType type() {
         return this.type;
@@ -134,6 +146,10 @@ public class MenuOptions {
         return this.registerCommands;
     }
 
+    public boolean argumentHints() {
+        return this.argumentHints;
+    }
+
     public @NotNull List<@NotNull String> arguments() {
         return this.arguments;
     }
@@ -160,6 +176,7 @@ public class MenuOptions {
 
     public @NotNull MenuOptionsBuilder asBuilder() {
         return MenuOptions.builder(this.name, this.title)
+                .titleAnimation(this.titleAnimation, this.titleInterval, this.titleFrames)
                 .type(this.type)
                 .size(this.size)
                 .hideInventory(this.hideInventory)
@@ -175,6 +192,7 @@ public class MenuOptions {
                 .enableBypassPerm(this.enableBypassPerm)
                 .commands(this.commands)
                 .registerCommands(this.registerCommands)
+                .argumentHints(this.argumentHints)
                 .arguments(this.arguments)
                 .argumentRequirements(this.argumentRequirements)
                 .argumentsUsageMessage(this.argumentsUsageMessage)
@@ -187,6 +205,9 @@ public class MenuOptions {
 
         private String name;
         private String title;
+        private List<String> titleFrames = List.of();
+        private int titleInterval = 50;
+        private boolean titleAnimation;
         private InventoryType type = InventoryType.CHEST;
         private int size = 9;
         private boolean hideInventory;
@@ -204,6 +225,7 @@ public class MenuOptions {
 
         private List<String> commands = List.of();
         private boolean registerCommands = false;
+        private boolean argumentHints = false;
         private List<String> arguments = List.of();
         private List<RequirementList> argumentRequirements = List.of();
         private String argumentsUsageMessage;
@@ -224,6 +246,13 @@ public class MenuOptions {
 
         public MenuOptionsBuilder title(final @NotNull String title) {
             this.title = title;
+            return this;
+        }
+
+        public MenuOptionsBuilder titleAnimation(boolean enabled, int interval, List<String> frames) {
+            this.titleAnimation = enabled;
+            this.titleInterval = Math.max(1, interval);
+            this.titleFrames = List.copyOf(frames);
             return this;
         }
 
@@ -300,6 +329,11 @@ public class MenuOptions {
 
         public MenuOptionsBuilder registerCommands(final boolean registerCommands) {
             this.registerCommands = registerCommands;
+            return this;
+        }
+
+        public MenuOptionsBuilder argumentHints(final boolean argumentHints) {
+            this.argumentHints = argumentHints;
             return this;
         }
 

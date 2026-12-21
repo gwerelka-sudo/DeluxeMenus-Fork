@@ -60,7 +60,9 @@ import java.io.FileOutputStream;
 import java.io.IOException;
 import java.io.InputStream;
 import java.io.OutputStream;
+import java.nio.file.Files;
 import java.nio.file.Path;
+import java.nio.file.StandardCopyOption;
 import java.util.ArrayList;
 import java.util.Arrays;
 import java.util.Collections;
@@ -156,6 +158,7 @@ public class DeluxeMenusConfig {
     }
 
     public boolean loadDefConfig() {
+        ensureMenuTemplate();
         if (checkConfig(null, "config.yml", true) == null) {
             return false;
         }
@@ -185,6 +188,38 @@ public class DeluxeMenusConfig {
         }
 
         return true;
+    }
+
+    private File menuTemplate() {
+        return new File(plugin.getDataFolder(), "template.yml");
+    }
+
+    private boolean ensureMenuTemplate() {
+        File template = menuTemplate();
+        if (template.exists()) return template.isFile();
+        return saveResourceToFile("template.yml", template);
+    }
+
+    private boolean copyMenuTemplate(File destination, boolean replace) {
+        if (!ensureMenuTemplate()) return false;
+        File template = menuTemplate();
+        FileConfiguration config = checkConfig(template);
+        if (config == null || config.getKeys(false).isEmpty()) {
+            plugin.getLogger().warning("Cannot create menu from an invalid or empty template.yml");
+            return false;
+        }
+        try {
+            Files.createDirectories(destination.toPath().getParent());
+            if (replace) {
+                Files.copy(template.toPath(), destination.toPath(), StandardCopyOption.REPLACE_EXISTING);
+            } else {
+                Files.copy(template.toPath(), destination.toPath());
+            }
+            return true;
+        } catch (IOException ex) {
+            plugin.getLogger().log(Level.WARNING, "Failed to create menu from template.yml: " + destination, ex);
+            return false;
+        }
     }
 
     private void createMenuExamples(FileConfiguration c) {
@@ -350,20 +385,11 @@ public class DeluxeMenusConfig {
         if (!f.exists()) {
             plugin.debug(DebugLevel.HIGHEST, Level.INFO, f.getName() + " does not exist!");
 
-            try {
-                File folder = f.getParentFile();
-                if (!folder.exists()) folder.mkdirs();
-
-                f.createNewFile();
-                if (!saveResourceToFile("default_menu.yml", f)) {
-                    plugin.debug(DebugLevel.HIGHEST, Level.WARNING, "Failed to create a default menu file for menu: " + menuName, "Skipping loading menu: " + menuName);
-                    return false;
-                }
-                plugin.debug(DebugLevel.HIGHEST, Level.INFO, f.getName() + " created! Add your menu options to this file and use /dm reload to load it!");
-            } catch (IOException e) {
-                plugin.debug(DebugLevel.HIGHEST, Level.SEVERE, "Could not create menu file: plugins" + separator + "DeluxeMenus" + separator + "gui_menus" + separator + fileName);
+            if (!copyMenuTemplate(f, false)) {
+                plugin.debug(DebugLevel.HIGHEST, Level.WARNING, "Failed to create a menu from template.yml: " + menuName);
                 return false;
             }
+            plugin.debug(DebugLevel.HIGHEST, Level.INFO, f.getName() + " created from template.yml!");
         }
 
         FileConfiguration cfg = checkConfig(f);
@@ -374,9 +400,10 @@ public class DeluxeMenusConfig {
         }
 
         if (cfg.getKeys(false).isEmpty()) {
-            plugin.debug(DebugLevel.HIGH, Level.INFO, "Menu config: " + f.getName() + " is empty! Creating default config example...");
-            saveResourceToFile("default_menu.yml", f);
-            return false;
+            plugin.debug(DebugLevel.HIGH, Level.INFO, "Menu config: " + f.getName() + " is empty! Creating from template.yml...");
+            if (!copyMenuTemplate(f, true)) return false;
+            cfg = checkConfig(f);
+            if (cfg == null) return false;
         }
 
         final Path guiMenusPath = menuDirectory.toPath();
@@ -398,18 +425,22 @@ public class DeluxeMenusConfig {
             pre = "";
         }
 
-        if (!c.contains(pre + "menu_title")) {
+        List<String> titleFrames = c.getStringList(pre + "title_animation.titles");
+        boolean titleAnimation = c.getBoolean(pre + "title_animation.enabled", false) && !titleFrames.isEmpty();
+        String titleKey = c.contains(pre + "menu_title") ? pre + "menu_title" : pre + "title";
+        if (!c.contains(titleKey) && !titleAnimation) {
             plugin.debug(DebugLevel.HIGHEST, Level.SEVERE, "Menu title for menu: " + key + " is not present!", "Skipping menu: " + key);
             return;
         }
 
         String title = null;
 
-        if (c.isString(pre + "menu_title")) {
-            title = c.getString(pre + "menu_title");
-        } else if (c.isList(pre + "menu_title")) {
-            title = c.getStringList(pre + "menu_title").get(0);
+        if (c.isString(titleKey)) {
+            title = c.getString(titleKey);
+        } else if (c.isList(titleKey) && !c.getStringList(titleKey).isEmpty()) {
+            title = c.getStringList(titleKey).get(0);
         }
+        if (titleAnimation) title = titleFrames.get(0);
 
         if (title == null || title.isEmpty()) {
             plugin.debug(DebugLevel.HIGHEST, Level.SEVERE, "Menu title for menu: " + key + " is invalid!", "Skipping menu: " + key);
@@ -417,6 +448,7 @@ public class DeluxeMenusConfig {
         }
 
         final MenuOptions.MenuOptionsBuilder builder = MenuOptions.builder(key, title);
+        builder.titleAnimation(titleAnimation, c.getInt(pre + "title_animation.change_interval", 50), titleFrames);
 
         InventoryType type = InventoryType.CHEST;
 
@@ -497,6 +529,19 @@ public class DeluxeMenusConfig {
         }
 
         builder.arguments(argumentNames);
+        if (c.getBoolean(pre + "argument_hints", false)) {
+            boolean valid = !openCommands.isEmpty()
+                    && c.getBoolean(pre + "register_command", false)
+                    && !argumentNames.isEmpty()
+                    && argumentNames.stream().allMatch(arg -> arg != null && arg.matches("[A-Za-z0-9_]+"))
+                    && argumentNames.stream().distinct().count() == argumentNames.size()
+                    && openCommands.stream().allMatch(cmd -> cmd.matches("[a-z0-9_]+"));
+            if (!valid) {
+                plugin.getLogger().warning("Invalid argument_hints configuration for menu " + key
+                        + ". Use register_command: true, simple command names and unique argument names.");
+            }
+            builder.argumentHints(valid);
+        }
         builder.argumentRequirements(argumentRequirements);
         builder.argumentsUsageMessage(c.getString(pre + "args_usage_message", null));
 
@@ -572,10 +617,11 @@ public class DeluxeMenusConfig {
                 ? Math.max(1, c.getInt(pre + "loop.ticks", 1)) : 0;
         List<MenuItem> animationItems = new ArrayList<>();
         List<Menu.LoopFrame> loopItems = new ArrayList<>();
+        List<Menu.RandomPlacement> randomPlacements = new ArrayList<>();
         Map<Integer, TreeMap<Integer, MenuItem>> items = loadMenuItems(c, key, mainConfig,
-                builder.build().animation(), animationItems, loopTicks > 0, loopItems);
+                builder.build().animation(), animationItems, loopTicks > 0, loopItems, randomPlacements, builder.build().size());
 
-        if (items == null || (items.isEmpty() && animationItems.isEmpty() && loopItems.isEmpty())) {
+        if (items == null || (items.isEmpty() && animationItems.isEmpty() && loopItems.isEmpty() && randomPlacements.isEmpty())) {
             plugin.debug(DebugLevel.HIGHEST, Level.SEVERE, "Failed to load menu items for menu: " + key, "Skipping menu: " + key);
             return;
         }
@@ -585,11 +631,12 @@ public class DeluxeMenusConfig {
         builder.enableBypassPerm(c.getBoolean(pre + "enable_open_requirements_bypass_permissions", false));
 
         // Don't need to register the menu since it's done in the constructor
-        new Menu(plugin, builder.build(), items, animationItems, loopItems, loopTicks, path);
+        new Menu(plugin, builder.build(), items, animationItems, loopItems, loopTicks, randomPlacements, path);
     }
 
     private Map<Integer, TreeMap<Integer, MenuItem>> loadMenuItems(FileConfiguration c, String name, boolean mainConfig,
-            boolean animationEnabled, List<MenuItem> animationItems, boolean loopEnabled, List<Menu.LoopFrame> loopItems) {
+            boolean animationEnabled, List<MenuItem> animationItems, boolean loopEnabled, List<Menu.LoopFrame> loopItems,
+            List<Menu.RandomPlacement> randomPlacements, int menuSize) {
         String itemsPath = "gui_menus." + name + ".items";
 
         if (!mainConfig) {
@@ -862,6 +909,27 @@ public class DeluxeMenusConfig {
                 }
             }
 
+            if (c.getBoolean(currentPath + "random_placement.enabled", false)) {
+                if (!itemTicks.isEmpty() || loopItem) {
+                    plugin.getLogger().warning("Random placement cannot be combined with tick or loop_tick for " + key);
+                    continue;
+                }
+                List<Integer> candidates = randomSlots(c, currentPath + "random_placement.slots", key, menuSize);
+                int count = c.getInt(currentPath + "random_placement.count", 1);
+                if (candidates.isEmpty() || count < 1) {
+                    plugin.getLogger().warning("Invalid random_placement slots or count for " + key);
+                    continue;
+                }
+                if (count > candidates.size()) {
+                    plugin.getLogger().warning("Random placement count exceeds available slots for " + key);
+                    count = candidates.size();
+                }
+                MenuItem template = new MenuItem(plugin, builder.build());
+                template.setFrameSequence(parseItemFrames(c, currentPath, key, template));
+                randomPlacements.add(new Menu.RandomPlacement(template, candidates, count));
+                continue;
+            }
+
             List<Integer> slots = new ArrayList<>();
 
             if (c.contains(currentPath + "slots")) {
@@ -894,10 +962,15 @@ public class DeluxeMenusConfig {
                     continue;
                 }
                 if (animationEnabled && !itemTicks.isEmpty()) {
+                    int removeTick = c.getInt(currentPath + "remove_tick", 0);
                     for (int tick : itemTicks) {
+                        if (c.contains(currentPath + "remove_tick") && removeTick <= tick) {
+                            plugin.getLogger().warning("remove_tick must be after tick " + tick + " for item " + key);
+                        }
                         MenuItem animationItem = new MenuItem(plugin, slotItem.options().asBuilder()
                                 .animation(tick, slotItem.options().stayWhileAnimation(),
-                                        slotItem.options().stayEndAnimation()).build());
+                                        slotItem.options().stayEndAnimation())
+                                .removeTick(removeTick > tick ? removeTick : 0).build());
                         animationItem.setFrameSequence(slotItem.frameSequence());
                         animationItems.add(animationItem);
                     }
@@ -914,6 +987,28 @@ public class DeluxeMenusConfig {
             }
         }
         return menuItems;
+    }
+
+    private List<Integer> randomSlots(FileConfiguration config, String path, String item, int size) {
+        Object value = config.get(path);
+        if (value == null) return List.of();
+        List<?> parts = value instanceof List<?> list ? list : List.of(value);
+        Set<Integer> slots = new java.util.LinkedHashSet<>();
+        for (Object part : parts) {
+            for (String token : String.valueOf(part).split(",")) {
+                try {
+                    String[] range = token.trim().split("\\s*-\\s*", -1);
+                    if (range.length > 2) throw new NumberFormatException();
+                    int first = Integer.parseInt(range[0].trim());
+                    int last = range.length == 2 ? Integer.parseInt(range[1].trim()) : first;
+                    if (first < 0 || last < first || last >= size) throw new NumberFormatException();
+                    for (int slot = first; slot <= last; slot++) slots.add(slot);
+                } catch (NumberFormatException exception) {
+                    plugin.getLogger().warning("Invalid random_placement slot '" + token + "' for " + item);
+                }
+            }
+        }
+        return new ArrayList<>(slots);
     }
 
     private ItemFrameSequence parseItemFrames(FileConfiguration config, String path, String name, MenuItem base) {

@@ -1,5 +1,6 @@
 package com.extendedclip.deluxemenus.utils;
 
+import com.extendedclip.minimessage.animation.AnimationTags;
 import java.util.Map;
 import java.util.regex.Matcher;
 import java.util.regex.Pattern;
@@ -95,7 +96,7 @@ public class StringUtils {
             matcher.appendReplacement(text, Matcher.quoteReplacement("<" + tag + ">"));
         }
         matcher.appendTail(text);
-        return MiniMessage.miniMessage().deserialize(text.toString());
+        return MiniMessage.miniMessage().deserialize(text.toString(), AnimationTags.resolver(System.currentTimeMillis() / 50));
     }
 
     /**

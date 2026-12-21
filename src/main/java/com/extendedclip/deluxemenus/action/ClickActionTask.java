@@ -5,6 +5,7 @@ import com.extendedclip.deluxemenus.menu.Menu;
 import com.extendedclip.deluxemenus.menu.MenuHolder;
 import com.extendedclip.deluxemenus.persistentmeta.PersistentMetaHandler;
 import com.extendedclip.deluxemenus.utils.*;
+import com.extendedclip.minimessage.animation.AnimationTags;
 import net.kyori.adventure.text.minimessage.MiniMessage;
 import org.bukkit.Bukkit;
 import org.bukkit.Sound;
@@ -111,11 +112,11 @@ public class ClickActionTask extends BukkitRunnable {
                 break;
 
             case MINI_MESSAGE:
-                player.sendMessage(MiniMessage.miniMessage().deserialize(executable));
+                    player.sendMessage(MiniMessage.miniMessage().deserialize(executable, AnimationTags.resolver(System.currentTimeMillis() / 50)));
                 break;
 
             case MINI_BROADCAST:
-                AdventureUtils.broadcast(MiniMessage.miniMessage().deserialize(executable));
+                    AdventureUtils.broadcast(MiniMessage.miniMessage().deserialize(executable, AnimationTags.resolver(System.currentTimeMillis() / 50)));
                 break;
 
             case MESSAGE:

@@ -61,6 +61,10 @@ import static com.extendedclip.deluxemenus.utils.Constants.PLACEHOLDER_PREFIX;
 import static com.extendedclip.deluxemenus.utils.Constants.STACK_PREFIX;
 
 public class MenuItem {
+    public boolean hasAnimatedText() {
+        return options.displayName().map(com.extendedclip.minimessage.animation.AnimationTags::contains).orElse(false)
+                || options.lore().stream().anyMatch(com.extendedclip.minimessage.animation.AnimationTags::contains);
+    }
 
     private final DeluxeMenus plugin;
     private final MenuItemOptions options;

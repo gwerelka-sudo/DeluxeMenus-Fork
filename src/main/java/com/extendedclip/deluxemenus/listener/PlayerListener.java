@@ -93,9 +93,11 @@ public class PlayerListener extends Listener {
 
         final Player player = (Player) event.getPlayer();
 
-        if (Menu.isInMenu(player)) {
+        if (event.getInventory().getHolder() instanceof MenuHolder holder
+                && Menu.getMenuHolder(player).orElse(null) == holder) {
             Menu.closeMenu(plugin, player, false);
             Bukkit.getScheduler().runTaskLater(plugin, () -> {
+                if (!player.isOnline() || Menu.isInMenu(player)) return;
                 Menu.cleanInventory(plugin, player);
                 player.updateInventory();
             }, 3L);

@@ -1,14 +1,17 @@
 # DeluxeMenus+
 
-[English documentation](README-EN.md) В· [Р”РѕРєСѓРјРµРЅС‚Р°С†РёСЏ РЅР° СЂСѓСЃСЃРєРѕРј](README-RU.md)
+[English](README-EN.md) · [Русская документация](README-RU.md)
 
-A local fork of DeluxeMenus. This page covers the additions and fixes in
-DeluxeMenus+.
+A fork of DeluxeMenus for Paper. This page documents the additions and fixes
+in DeluxeMenus+. Install the plugin with PlaceholderAPI and restart Paper.
+The plugin is named `DeluxeMenusPlus`; its data directory is
+`plugins/DeluxeMenusPlus/`. Build with `gradlew.bat shadowJar` on Windows
+or `./gradlew shadowJar` on Linux. The JAR is written to `build/libs/`.
 
 ## First startup
 
 A fresh installation creates and registers five example menus in
-`plugins/DeluxeMenus/gui_menus/`.
+`plugins/DeluxeMenusPlus/gui_menus/`.
 
 | Menu | Open command |
 | --- | --- |
@@ -130,8 +133,9 @@ Place items in the GUI and close it. Click `[COPY]` in chat to copy the
 nearby. The `item_data` field stores the item in Base64, including its name,
 enchantments, and components.
 
-Creator messages use the English `DeluxeMenus+ В»` prefix. Tab completion
+Creator messages use the English `DeluxeMenus+ »` prefix. Tab completion
 suggests GUI types and chest row counts.
+
 
 ## Any click
 
@@ -329,3 +333,150 @@ matching base entries. Click handlers and requirements belong to the base item.
 `ping_pong` and `random`. Random mode avoids repeating the previous frame
 when there is more than one frame. Item frames also work with menu loops.
 See `examples/item_frames.yml`.
+
+## Random placement
+
+Choose a set of slots and the number of copies to place when a menu opens.
+The selected slots remain stable while that menu is open. Random items overlay
+normal items and retain their own click actions and requirements.
+
+```yaml
+items:
+  field:
+    material: GRAY_STAINED_GLASS_PANE
+    slots: ['2-6', '11-15', '20-24', '29-33', '38-42']
+  lucky:
+    material: LIME_STAINED_GLASS_PANE
+    random_placement:
+      enabled: true
+      slots: ['2-6', '11-15', '20-24', '29-33', '38-42']
+      count: 3
+    click_commands:
+      - '[message] &aLucky slot!'
+```
+
+Earlier random definitions reserve their slots first. If there are too few
+available slots, fewer copies are placed. A random definition cannot also use
+`tick` or `loop_tick`. See `examples/casino.yml` for a points-based example
+using PlayerPoints, LuckPerms and PlaceholderAPI expansions. Its stake is
+charged when the menu opens and closing does not refund it.
+
+## Animated titles and text
+
+`title_animation` takes priority over the static `menu_title` while enabled.
+The interval is in milliseconds and updates are limited by the server tick rate.
+
+```yaml
+menu_title: 'Shop'
+title_animation:
+  enabled: true
+  change_interval: 50
+  titles:
+    - '<#54ceee>Shop'
+    - '<#5490cf>Shop'
+```
+
+The MiniMessage `<anim:...>` tag animates a color over text. Close it with
+`</anim>`. `<animation:...>` is an alias.
+
+```yaml
+display_name: '<anim:bouncing:5:bold:#ffffff:#ff0000:#0000ff>Reward</anim>'
+lore:
+  - '<anim:left_to_right:3:#ffffff:green:blue>Available</anim>'
+```
+
+The arguments are mode, width, optional decoration, running color, and one or
+more gradient colors. Modes are `bouncing`, `left_to_right`,
+`right_to_left` and `full_text_cycle`. Width is 1–1000 and controls the
+softness of the highlight. It is ignored by `full_text_cycle`. Decorations
+are `bold`, `italic`, `underlined`, `obfuscated` and `none`.
+Colors may be hex values or MiniMessage color names.
+
+The reusable implementation lives in `minimessage-animation/`. It is included
+in the plugin's shadow JAR. To use it in another Gradle plugin, include that
+project as a dependency or build `:minimessage-animation:jar` and include
+the resulting JAR in your plugin. Pass
+`AnimationTags.resolver(frame)` to MiniMessage's `deserialize` method.
+The frame is a tick counter. Provide Adventure MiniMessage at runtime.
+
+## Removing an opening frame
+
+Set `remove_tick` on an item to remove it at a specific frame of the opening
+animation. It must be later than `tick` and takes precedence over the stay
+settings. Removing an old item does not remove a newer item in the same slot.
+
+```yaml
+animation:
+  enabled: true
+  ticks: 3
+items:
+  glass:
+    material: LIME_STAINED_GLASS_PANE
+    slot: 10
+    tick: 1
+    remove_tick: 11
+```
+
+## Inventory and held-item visibility
+
+`hide_inventory: true` hides the player's real inventory while the menu is
+open. Menu items can use the player inventory slots with normal click actions
+and requirements. A chest menu with `size: 90` always enables hiding.
+`hide_hand: true` hides the selected hotbar item from the player and other
+viewers while the menu is open. Real items are restored on close.
+
+```yaml
+size: 90
+hide_inventory: true
+hide_hand: true
+items:
+  bottom:
+    material: DIAMOND
+    slot: 54
+    click_commands:
+      - '[message] &aClicked the lower inventory!'
+```
+
+For `size: 90`, the chest occupies slots 0–53 and the player inventory
+occupies 54–89. Virtual inventory handling uses Paper-specific packet access.
+Check the console for compatibility warnings after changing server versions.
+
+## Command argument hints
+
+Enable `argument_hints` together with `register_command` to register a
+Brigadier command using the names in `args`. The client can show
+`/casino <bet>` as syntax without suggesting player names. The client
+controls where the hint appears. Enter `/casino 100` to supply a value.
+
+```yaml
+open_command: casino
+register_command: true
+argument_hints: true
+args:
+  bet:
+    requirements:
+      positive_integer:
+        type: regex matches
+        input: '{bet}'
+        regex: '^[1-9][0-9]{0,4}$'
+```
+
+Arguments follow the order of the keys in `args`. Use simple command names
+and unique argument names containing letters, digits or underscores. Restart
+the server after adding commands or changing their argument names. Without
+`argument_hints`, the previous command registration behavior is retained.
+
+## Menu template
+
+On startup the plugin creates `template.yml` in its data directory if it is
+missing. Missing or empty registered menu files are filled from this template.
+Edit it to change the starting configuration for future menus. Existing
+nonempty menu files are left unchanged.
+
+## Further examples and fixes
+
+The `examples/` directory contains opening animations, loops, item frames,
+the showcase and the casino menu. Copy a menu file into `gui_menus/` and
+register it under `gui_menus` in `config.yml` before using `/dm reload`.
+The fork also improves inventory synchronization during clicks, refreshes,
+animation transitions and menu closing to reduce flicker and leftover icons.

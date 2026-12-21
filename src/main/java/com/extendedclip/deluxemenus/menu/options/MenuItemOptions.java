@@ -24,6 +24,7 @@ public class MenuItemOptions {
     private final String material;
     private final String itemData;
     private final int tick;
+    private final int removeTick;
     private final boolean stayWhileAnimation;
     private final boolean stayEndAnimation;
     private final String damage;
@@ -98,6 +99,7 @@ public class MenuItemOptions {
         this.material = builder.material;
         this.itemData = builder.itemData;
         this.tick = builder.tick;
+        this.removeTick = builder.removeTick;
         this.stayWhileAnimation = builder.stayWhileAnimation;
         this.stayEndAnimation = builder.stayEndAnimation;
         this.damage = builder.damage;
@@ -173,6 +175,7 @@ public class MenuItemOptions {
     }
 
     public int tick() { return tick; }
+    public int removeTick() { return removeTick; }
     public boolean stayWhileAnimation() { return stayWhileAnimation; }
     public boolean stayEndAnimation() { return stayEndAnimation; }
 
@@ -417,6 +420,7 @@ public class MenuItemOptions {
                 .material(this.material)
                 .itemData(this.itemData)
                 .animation(tick, stayWhileAnimation, stayEndAnimation)
+                .removeTick(removeTick)
                 .damage(this.damage)
                 .amount(this.amount)
                 .customModelData(this.customModelData)
@@ -480,6 +484,7 @@ public class MenuItemOptions {
         private String material;
         private String itemData;
         private int tick;
+        private int removeTick;
         private boolean stayWhileAnimation;
         private boolean stayEndAnimation;
         private String damage;
@@ -567,6 +572,11 @@ public class MenuItemOptions {
             this.tick = tick;
             this.stayWhileAnimation = stayWhile;
             this.stayEndAnimation = stayEnd;
+            return this;
+        }
+
+        public MenuItemOptionsBuilder removeTick(int removeTick) {
+            this.removeTick = removeTick;
             return this;
         }
 

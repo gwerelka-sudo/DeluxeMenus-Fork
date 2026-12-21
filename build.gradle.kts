@@ -25,6 +25,7 @@ repositories {
 }
 
 dependencies {
+    implementation(project(":minimessage-animation"))
     compileOnly(libs.paper)
 
     compileOnly(libs.vault)

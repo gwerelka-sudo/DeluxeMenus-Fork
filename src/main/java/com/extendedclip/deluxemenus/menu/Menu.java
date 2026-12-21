@@ -8,6 +8,7 @@ import com.extendedclip.deluxemenus.menu.options.MenuOptions;
 import com.extendedclip.deluxemenus.requirement.RequirementList;
 import com.extendedclip.deluxemenus.utils.DebugLevel;
 import com.extendedclip.deluxemenus.utils.StringUtils;
+import com.extendedclip.minimessage.animation.AnimationTags;
 
 import java.util.*;
 import java.util.Map.Entry;
@@ -34,13 +35,65 @@ public class Menu {
     private final List<MenuItem> animationItems;
     private final List<LoopFrame> loopItems;
     private final int loopTicks;
+    private final List<RandomPlacement> randomPlacements;
 
     public record LoopFrame(int frame, MenuItem item) {}
+    public record RandomPlacement(MenuItem template, List<Integer> slots, int count) {
+        public RandomPlacement {
+            slots = List.copyOf(slots);
+        }
+    }
+
+    /** Choose distinct overlay slots once per viewer opening. Earlier definitions reserve slots first. */
+    private List<MenuItem> placeRandomItems(MenuHolder holder) {
+        Set<Integer> used = new HashSet<>();
+        List<MenuItem> result = new ArrayList<>();
+        for (RandomPlacement placement : randomPlacements) {
+            MenuItem template = placement.template();
+            if (template.options().viewRequirements().isPresent()
+                    && !template.options().viewRequirements().get().evaluate(holder)) continue;
+            List<Integer> candidates = new ArrayList<>(placement.slots());
+            candidates.removeIf(used::contains);
+            Collections.shuffle(candidates);
+            for (int i = 0; i < Math.min(placement.count(), candidates.size()); i++) {
+                int slot = candidates.get(i);
+                used.add(slot);
+                MenuItem item = new MenuItem(plugin, template.options().asBuilder().slot(slot).build());
+                item.setFrameSequence(template.frameSequence());
+                result.add(item);
+            }
+        }
+        return result;
+    }
     public List<LoopFrame> loopItems() { return loopItems; }
     public boolean hasLoop() { return loopTicks > 0 && !loopItems.isEmpty(); }
     public int loopTicks() { return loopTicks; }
     public boolean hasItemFrames() {
         return !itemFrameSlots().isEmpty();
+    }
+
+    Set<Integer> animatedTextSlots() {
+        Set<Integer> slots = new HashSet<>();
+        java.util.function.Consumer<MenuItem> collect = new java.util.function.Consumer<>() {
+            @Override public void accept(MenuItem item) {
+                var options = item.options();
+                if (options.displayName().map(AnimationTags::contains).orElse(false)
+                        || options.lore().stream().anyMatch(AnimationTags::contains))
+                    slots.add(options.slot());
+                if (item.frameSequence() != null) item.frameSequence().items().forEach(this);
+            }
+        };
+        items.values().forEach(group -> group.values().forEach(collect));
+        animationItems.forEach(collect);
+        loopItems.forEach(frame -> collect.accept(frame.item()));
+        for (RandomPlacement placement : randomPlacements) {
+            MenuItem item = placement.template();
+            if (item.hasAnimatedText() || (item.frameSequence() != null
+                    && item.frameSequence().items().stream().anyMatch(MenuItem::hasAnimatedText)))
+                slots.addAll(placement.slots());
+        }
+        slots.removeIf(slot -> slot < 0 || slot >= options.size());
+        return slots;
     }
 
     public Set<Integer> itemFrameSlots() {
@@ -54,6 +107,8 @@ public class Menu {
         loopItems.forEach(frame -> {
             if (frame.item().frameSequence() != null) slots.add(frame.item().options().slot());
         });
+        for (RandomPlacement placement : randomPlacements)
+            if (placement.template().frameSequence() != null) slots.addAll(placement.slots());
         slots.removeIf(slot -> slot < 0 || slot >= options.size());
         return slots;
     }
@@ -71,6 +126,7 @@ public class Menu {
             final @NotNull List<MenuItem> animationItems,
             final @NotNull List<LoopFrame> loopItems,
             final int loopTicks,
+            final @NotNull List<RandomPlacement> randomPlacements,
             final @NotNull String path
     ) {
         this.plugin = plugin;
@@ -79,9 +135,10 @@ public class Menu {
         this.animationItems = List.copyOf(animationItems);
         this.loopItems = List.copyOf(loopItems);
         this.loopTicks = loopTicks;
+        this.randomPlacements = List.copyOf(randomPlacements);
         this.path = path;
 
-        if (this.options.registerCommands()) {
+        if (this.options.registerCommands() && !this.options.argumentHints()) {
             this.command = new RegistrableMenuCommand(plugin, this);
             this.command.register();
         }
@@ -229,6 +286,7 @@ public class Menu {
         holder.stopAnimation();
         holder.stopLoop();
         holder.stopItemFrames();
+        holder.stopVisualAnimations();
         holder.stopVirtualInventory();
         holder.stopHideHand();
 
@@ -238,8 +296,11 @@ public class Menu {
 
         if (close) {
             Bukkit.getScheduler().runTask(plugin, () -> {
-                player.closeInventory();
-                cleanInventory(plugin, player);
+                if (!player.isOnline()) return;
+                if (player.getOpenInventory().getTopInventory().getHolder() == holder) {
+                    player.closeInventory();
+                    cleanInventory(plugin, player);
+                }
             });
         }
         menuHolders.remove(holder);
@@ -251,6 +312,7 @@ public class Menu {
         getMenuHolder(player).ifPresent(MenuHolder::stopAnimation);
         getMenuHolder(player).ifPresent(MenuHolder::stopLoop);
         getMenuHolder(player).ifPresent(MenuHolder::stopItemFrames);
+        getMenuHolder(player).ifPresent(MenuHolder::stopVisualAnimations);
         getMenuHolder(player).ifPresent(MenuHolder::stopVirtualInventory);
         getMenuHolder(player).ifPresent(MenuHolder::stopHideHand);
 
@@ -312,7 +374,7 @@ public class Menu {
     }
 
     public void openMenu(final @NotNull Player viewer, final @Nullable Map<String, String> args, final @Nullable Player placeholderPlayer) {
-        if (items == null || (items.isEmpty() && animationItems.isEmpty() && loopItems.isEmpty())) {
+        if (items == null || (items.isEmpty() && animationItems.isEmpty() && loopItems.isEmpty() && randomPlacements.isEmpty())) {
             return;
         }
 
@@ -373,6 +435,8 @@ public class Menu {
             }
 
             activeItems.addAll(selectAnimationItems(holder));
+            holder.setRandomItems(placeRandomItems(holder));
+            holder.applyRandomItems(activeItems);
             if (activeItems.isEmpty() && !hasLoop()) {
                 return;
             }
@@ -450,6 +514,8 @@ public class Menu {
                     closeMenu(plugin, viewer, true);
                     return;
                 }
+
+                holder.startVisualAnimations(this);
 
                 if (options.animation()) {
                     MenuAnimation.start(holder, animationItems, () -> {

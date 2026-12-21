@@ -29,11 +29,27 @@ public class MenuHolder implements InventoryHolder {
     private Player placeholderPlayer;
     private String menuName;
     private Set<MenuItem> activeItems;
+    private List<MenuItem> randomItems = List.of();
+
+    public void setRandomItems(List<MenuItem> items) {
+        randomItems = List.copyOf(items);
+    }
+
+    void applyRandomItems(Set<MenuItem> items) {
+        for (MenuItem item : randomItems) {
+            if (item.options().viewRequirements().isPresent()
+                    && !item.options().viewRequirements().get().evaluate(this)) continue;
+            int slot = item.options().slot();
+            items.removeIf(existing -> existing.options().slot() == slot);
+            items.add(item);
+        }
+    }
     private BukkitTask updateTask = null;
     private BukkitTask refreshTask = null;
     private BukkitTask animationTask;
     private MenuLoop loop;
     private ItemFrameAnimator itemFrames;
+    private MenuVisualAnimations visualAnimations;
     private boolean animating;
     private Inventory inventory;
     private final Map<Integer, ItemStack> virtualItems = new java.util.HashMap<>();
@@ -49,7 +65,7 @@ public class MenuHolder implements InventoryHolder {
             if (item == null) virtualItems.remove(slot); else virtualItems.put(slot, item);
             if (inventoryGuard != null) inventoryGuard.setSlot(slot, item);
             if (virtualActive)
-                com.extendedclip.deluxemenus.utils.VirtualSlots.send(viewer, slot, item);
+                com.extendedclip.deluxemenus.utils.VirtualSlots.send(this, slot, item);
         }
     }
 
@@ -81,7 +97,7 @@ public class MenuHolder implements InventoryHolder {
         virtualActive = true;
         int top = inventory.getSize();
         for (int slot = top; slot < top + 36; slot++) {
-            com.extendedclip.deluxemenus.utils.VirtualSlots.send(viewer, slot, virtualItems.get(slot));
+            com.extendedclip.deluxemenus.utils.VirtualSlots.send(this, slot, virtualItems.get(slot));
         }
     }
 
@@ -94,7 +110,7 @@ public class MenuHolder implements InventoryHolder {
             if (virtualActive) {
                 int top = inventory.getSize();
                 for (int slot = top; slot < top + 36; slot++) {
-                    com.extendedclip.deluxemenus.utils.VirtualSlots.send(viewer, slot, virtualItems.get(slot));
+                    com.extendedclip.deluxemenus.utils.VirtualSlots.send(this, slot, virtualItems.get(slot));
                 }
             }
             if (handTask != null) hideHand();
@@ -110,18 +126,19 @@ public class MenuHolder implements InventoryHolder {
     }
 
     private void hideHand(int selected) {
+        if (!viewer.isOnline() || viewer.getOpenInventory().getTopInventory().getHolder() != this) return;
         if (inventoryGuard != null) inventoryGuard.hideHotbar(selected);
         int top = inventory.getSize();
         boolean hiddenInventory = getMenu().map(Menu::options).map(MenuOptions::hideInventory).orElse(false);
         if (hiddenHotbar >= 0 && hiddenHotbar != selected) {
             int raw = top + 27 + hiddenHotbar;
             ItemStack previous = hiddenInventory ? virtualItems.get(raw) : viewer.getInventory().getItem(hiddenHotbar);
-            com.extendedclip.deluxemenus.utils.VirtualSlots.send(viewer, raw, previous);
+            com.extendedclip.deluxemenus.utils.VirtualSlots.send(this, raw, previous);
         }
         hiddenHotbar = selected;
         int selectedRawSlot = top + 27 + selected;
         // A virtual menu icon must remain visible even in the selected hotbar slot.
-        com.extendedclip.deluxemenus.utils.VirtualSlots.send(viewer, selectedRawSlot,
+        com.extendedclip.deluxemenus.utils.VirtualSlots.send(this, selectedRawSlot,
                 hiddenInventory ? virtualItems.get(selectedRawSlot) : null);
         for (Player observer : viewer.getWorld().getPlayers()) {
             if (observer != viewer) observer.sendEquipmentChange(viewer, org.bukkit.inventory.EquipmentSlot.HAND,
@@ -130,9 +147,22 @@ public class MenuHolder implements InventoryHolder {
     }
 
     public void stopVirtualInventory() {
+        boolean restoreInventory = virtualActive || inventoryGuard != null;
+        virtualActive = false;
         if (inventoryGuard != null) inventoryGuard.close();
         inventoryGuard = null;
-        virtualActive = false;
+        if (restoreInventory && plugin.isEnabled()) {
+            // InventoryCloseEvent can fire before the client has switched containers.
+            Bukkit.getScheduler().runTaskLater(plugin, () -> {
+                if (!viewer.isOnline()) return;
+                var current = viewer.getOpenInventory().getTopInventory().getHolder();
+                if (current instanceof MenuHolder next) {
+                    if (next != this) next.resyncVirtualInventory();
+                    return;
+                }
+                viewer.updateInventory();
+            }, 2L);
+        }
     }
 
     public void stopHideHand() {
@@ -217,6 +247,17 @@ public class MenuHolder implements InventoryHolder {
     public void stopItemFrames() {
         if (itemFrames != null) itemFrames.stop();
         itemFrames = null;
+    }
+
+    public void startVisualAnimations(Menu menu) {
+        stopVisualAnimations();
+        visualAnimations = new MenuVisualAnimations(this, menu);
+        visualAnimations.start();
+    }
+
+    public void stopVisualAnimations() {
+        if (visualAnimations != null) visualAnimations.stop();
+        visualAnimations = null;
     }
 
     void renderMenuItem(int slot, MenuItem item) {
@@ -306,11 +347,9 @@ public class MenuHolder implements InventoryHolder {
                 TreeMap<Integer, MenuItem> e = menu.getMenuItems().get(i);
 
                 if (e == null) {
-                    setMenuItem(i, null);
                     continue;
                 }
 
-                boolean m = false;
                 for (MenuItem item : e.values()) {
 
                     if (menu.options().animation() && item.options().tick() > 0
@@ -320,20 +359,15 @@ public class MenuHolder implements InventoryHolder {
                     if (item.options().viewRequirements().isPresent()) {
 
                         if (item.options().viewRequirements().get().evaluate(this)) {
-                            m = true;
                             active.add(item);
                             break;
                         }
                     } else {
-                        m = true;
                         active.add(item);
                         break;
                     }
                 }
 
-                if (!m) {
-                    setMenuItem(i, null);
-                }
             }
 
             if (menu.options().animation()) {
@@ -347,35 +381,36 @@ public class MenuHolder implements InventoryHolder {
                 }
                 active.addAll(persistent.values());
             }
-            if (active.isEmpty() && !menu.hasLoop()) {
-                Menu.closeMenu(plugin, getViewer(), true);
-            }
-
+            applyRandomItems(active);
             Bukkit.getScheduler().runTask(plugin, () -> {
+                if (!viewer.isOnline() || viewer.getOpenInventory().getTopInventory().getHolder() != this) {
+                    setUpdating(false);
+                    return;
+                }
+                if (active.isEmpty() && !menu.hasLoop()) {
+                    setUpdating(false);
+                    Menu.closeMenu(plugin, getViewer(), true);
+                    return;
+                }
 
                 boolean update = false;
-
+                Map<Integer, MenuItem> selected = new java.util.HashMap<>();
                 for (MenuItem item : active) {
-
-                    ItemStack iStack = item.getItemStack(this);
-
-                    if (iStack == null) {
-                        continue;
-                    }
-
-                    iStack = plugin.getMenuItemMarker().mark(iStack);
-
                     int slot = item.options().slot();
+                    if (slot < 0 || slot >= menu.options().size()) continue;
+                    selected.put(slot, item);
+                    if (item.options().updatePlaceholders()) update = true;
+                }
 
-                    if (slot >= menu.options().size()) {
-                        continue;
-                    }
-
-                    if (item.options().updatePlaceholders()) {
-                        update = true;
-                    }
-
-                    setMenuItem(item.options().slot(), iStack);
+                // Apply the final contents on the server thread without clearing visible items first.
+                for (int slot = 0; slot < menu.options().size(); slot++) {
+                    if (loop != null && loop.getItem(slot) != null) continue;
+                    MenuItem item = selected.get(slot);
+                    // The frame animator renders its current frame below.
+                    if (itemFrames != null && item != null && item.frameSequence() != null) continue;
+                    ItemStack stack = item == null ? null : item.getItemStack(this);
+                    if (stack != null) stack = plugin.getMenuItemMarker().mark(stack);
+                    if (!java.util.Objects.equals(getMenuItem(slot), stack)) setMenuItem(slot, stack);
                 }
 
                 setActiveItems(active);
